@@ -18,11 +18,11 @@ import '../util/secure_log.dart';
 class SupabaseConfig {
   static const String _url = String.fromEnvironment(
     'SUPABASE_URL',
-    defaultValue: 'https://qpuvhhvzygdbvlichbqs.supabase.co',
+    defaultValue: 'https://sknasxzvajxjincdhhub.supabase.co',
   );
   static const String _publishableKey = String.fromEnvironment(
     'SUPABASE_PUBLISHABLE_KEY',
-    defaultValue: 'sb_publishable_Fl1qvB5E-gt2hxwE6QDXpQ_7SuU3ZPV',
+    defaultValue: 'sb_publishable_OKNRP_0MmMpxPc21QqVCpg_Y5JzAdVi',
   );
 
   static bool _initialized = false;
