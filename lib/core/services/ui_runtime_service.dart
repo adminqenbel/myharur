@@ -5,14 +5,23 @@ import 'package:package_info_plus/package_info_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../models/ui_runtime_config.dart';
 import 'supabase_config.dart';
+import 'runtime_assets.dart';
+import 'feature_flag_service.dart';
 import '../widgets/ui_runtime_scope.dart';
 
 /// Public presentation data, never credentials or executable code.
 class UiRuntimeService extends ChangeNotifier {
   static final instance = UiRuntimeService();
-  static const cacheKey = 'ui_runtime_v2';
+  static const cacheKey = 'ui_runtime_v3';
   final Future<Map<String, dynamic>?> Function()? fetch;
-  UiRuntimeService({this.fetch});
+  UiRuntimeService({this.fetch}) {
+    RuntimeAssets.instance.addListener(notifyListeners);
+  }
+  @override
+  void dispose() {
+    RuntimeAssets.instance.removeListener(notifyListeners);
+    super.dispose();
+  }
 
   UiRuntimeSnapshot _current =
       UiRuntimeSnapshot(0, 15, UiRuntimeConfig.defaults);
@@ -26,12 +35,17 @@ class UiRuntimeService extends ChangeNotifier {
       _build =
           build ?? int.parse((await PackageInfo.fromPlatform()).buildNumber);
       final prefs = await SharedPreferences.getInstance();
-      final saved =
-          prefs.getString(cacheKey) ?? prefs.getString('ui_runtime_v1');
+      final saved = prefs.getString(cacheKey) ??
+          prefs.getString('ui_runtime_v2') ??
+          prefs.getString('ui_runtime_v1');
       if (saved != null &&
           utf8.encode(saved).length <= UiRuntimeConfig.maxBytes + 1024) {
         _current = UiRuntimeSnapshot.parse(jsonDecode(saved), _build);
         notifyListeners();
+        if (_current.config.runtime != null &&
+            _current.config.manifest.enabled) {
+          unawaited(RuntimeAssets.instance.warm(_current.config.manifest));
+        }
       }
     } catch (_) {
       /* Keep bundled UI when storage or cached schema is invalid. */
@@ -52,10 +66,12 @@ class UiRuntimeService extends ChangeNotifier {
   }
 
   Future<bool> _refresh() async {
+    unawaited(FeatureFlagService.refresh());
     try {
       final row = await (fetch != null ? fetch!() : _fetch())
           .timeout(const Duration(seconds: 6));
       if (row == null) return false;
+      if (row['unchanged'] == true) return true;
       final next = UiRuntimeSnapshot.parse(row, _build);
       if (next.config.schema < _current.config.schema) return false;
       if (next.config.schema == _current.config.schema) {
@@ -64,6 +80,9 @@ class UiRuntimeService extends ChangeNotifier {
       }
       _current = next;
       notifyListeners();
+      if (next.config.runtime != null) {
+        unawaited(RuntimeAssets.instance.warm(next.config.manifest));
+      }
       try {
         await (await SharedPreferences.getInstance())
             .setString(cacheKey, jsonEncode(next.toJson()));
@@ -77,6 +96,29 @@ class UiRuntimeService extends ChangeNotifier {
   Future<Map<String, dynamic>?> _fetch() async {
     final client = SupabaseConfig.client;
     if (client == null) return null;
+    if (_build >= 17) {
+      try {
+        final meta = await client
+            .from('ui_runtime_config_v3')
+            .select('revision,min_build')
+            .eq('id', 1)
+            .maybeSingle();
+        if (meta != null) {
+          if (_current.config.schema == 3 &&
+              meta['revision'] == _current.revision &&
+              meta['min_build'] == _current.minBuild) {
+            return {'unchanged': true};
+          }
+          return await client
+              .from('ui_runtime_config_v3')
+              .select('revision,min_build,document')
+              .eq('id', 1)
+              .maybeSingle();
+        }
+      } catch (_) {
+        /* Retain the last good config or a compatible older channel. */
+      }
+    }
     if (_build >= 16) {
       try {
         final row = await client

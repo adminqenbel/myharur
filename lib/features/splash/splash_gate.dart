@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import '../../core/brand/writing_wordmark.dart';
 import '../../core/services/auth_service.dart';
 import '../../core/widgets/ui.dart';
+import '../../core/widgets/ui_runtime_scope.dart';
 
 /// Decode the static login mark before the app's first frame.
 Future<void> warmBrandLogo() async {
@@ -59,6 +60,16 @@ class _SplashGateState extends State<SplashGate>
     super.didChangeDependencies();
     if (_started || _open) return;
     _started = true;
+    final branding = UiRuntimeScope.configOf(context).manifest.branding;
+    if (widget.duration == const Duration(milliseconds: 2200)) {
+      _controller.duration =
+          Duration(milliseconds: branding['splash_ms'] as int);
+    }
+    if (branding['splash'] == 'none') {
+      _controller.value = 1;
+      unawaited(_openWhenReady());
+      return;
+    }
     if (MediaQuery.disableAnimationsOf(context)) {
       _controller.value = 1;
       Future<void>.delayed(const Duration(milliseconds: 350), _openWhenReady);
@@ -106,10 +117,21 @@ class _SplashGateState extends State<SplashGate>
                           fit: BoxFit.scaleDown,
                           child: AnimatedBuilder(
                             animation: _controller,
-                            builder: (_, __) => WritingWordmark(
-                              progress: ((_controller.value - .03) / .77)
-                                  .clamp(0.0, 1.0),
-                            ),
+                            builder: (_, __) => UiRuntimeScope.configOf(context)
+                                            .manifest
+                                            .branding['logo'] !=
+                                        null ||
+                                    UiRuntimeScope.configOf(context)
+                                            .manifest
+                                            .branding['splash'] ==
+                                        'fade'
+                                ? Opacity(
+                                    opacity: _controller.value.clamp(0.0, 1.0),
+                                    child: const BrandLogo(width: 240))
+                                : WritingWordmark(
+                                    progress: ((_controller.value - .03) / .77)
+                                        .clamp(0.0, 1.0),
+                                  ),
                           )),
                     )),
                   ),

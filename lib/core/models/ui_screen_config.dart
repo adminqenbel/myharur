@@ -60,6 +60,14 @@ class UiScreenConfig {
   };
   static const loginMethods = ['google', 'email', 'other'];
 
+  final Map<String, dynamic> layout;
+  String get verticalAlignment => layout['vertical_alignment'] ?? 'start';
+  double get gap => (layout['gap'] as num?)?.toDouble() ?? (compact ? 8 : 16);
+  double get horizontalPadding =>
+      (layout['padding'] as num?)?.toDouble() ?? (compact ? 16 : 24);
+  double get maxWidth => (layout['max_width'] as num?)?.toDouble() ?? 520;
+  double get logoWidth => (layout['logo_width'] as num?)?.toDouble() ?? 210;
+  double get radius => (layout['radius'] as num?)?.toDouble() ?? 18;
   final String name;
   final List<String> order;
   final List<String> hidden;
@@ -72,6 +80,7 @@ class UiScreenConfig {
 
   UiScreenConfig(
       {required this.name,
+      Map<String, dynamic> layout = const {},
       required List<String> order,
       List<String> hidden = const [],
       List<String> methodOrder = loginMethods,
@@ -80,7 +89,8 @@ class UiScreenConfig {
       this.alignment = 'start',
       this.accent = 'blue',
       Map<String, Map<String, String>> copy = const {}})
-      : order = List.unmodifiable(order),
+      : layout = Map.unmodifiable(layout),
+        order = List.unmodifiable(order),
         hidden = List.unmodifiable(hidden),
         methodOrder = List.unmodifiable(methodOrder),
         copy = Map.unmodifiable(copy
@@ -97,7 +107,8 @@ class UiScreenConfig {
           ? 240
           : 80;
 
-  factory UiScreenConfig.parse(String name, Object? value) {
+  factory UiScreenConfig.parse(String name, Object? value,
+      {bool extended = false}) {
     if (!names.contains(name) ||
         value is! Map<String, dynamic> ||
         value.keys.any((k) => ![
@@ -108,7 +119,8 @@ class UiScreenConfig {
               'alignment',
               'accent',
               'copy',
-              'method_order'
+              'method_order',
+              if (extended) 'layout'
             ].contains(k))) {
       throw const FormatException('Unsupported screen or presentation setting');
     }
@@ -129,13 +141,14 @@ class UiScreenConfig {
         actual.every(allowed.contains);
     if (!permutation(order, orders[name]!) ||
         hidden.toSet().length != hidden.length ||
-        !hidden.every(optional[name]!.contains) ||
+        !hidden.every([...optional[name]!, if (extended && name == 'login') 'footer'].contains) ||
         !permutation(methods, loginMethods) ||
         (name != 'login' && value.containsKey('method_order')) ||
         !['comfortable', 'compact'].contains(value['density']) ||
         !['plain', 'outlined'].contains(value['surface']) ||
         !['start', 'center'].contains(value['alignment']) ||
-        !['blue', 'indigo', 'teal'].contains(value['accent'])) {
+        !['blue', 'indigo', 'teal', if (extended) 'brand']
+            .contains(value['accent'])) {
       throw const FormatException(
           'Keep required sections and login methods; use supported styles');
     }
@@ -157,7 +170,39 @@ class UiScreenConfig {
       }
       copy[entry.key] = v.cast<String, String>();
     }
+    final layout = value['layout'] ?? <String, dynamic>{};
+    if (layout is! Map<String, dynamic> ||
+        layout.keys.any((k) => ![
+              'vertical_alignment',
+              'gap',
+              'padding',
+              'max_width',
+              'logo_width',
+              'radius'
+            ].contains(k)) ||
+        (layout.containsKey('vertical_alignment') &&
+            !['start', 'center', 'end', 'space_between']
+                .contains(layout['vertical_alignment']))) {
+      throw const FormatException('Unsupported layout setting');
+    }
+    for (final rule in {
+      'gap': [0, 32],
+      'padding': [12, 32],
+      'max_width': [320, 720],
+      'logo_width': [120, 300],
+      'radius': [8, 32]
+    }.entries) {
+      final v = layout[rule.key];
+      if (v != null &&
+          (v is! num ||
+              !v.isFinite ||
+              v < rule.value[0] ||
+              v > rule.value[1])) {
+        throw const FormatException('Layout value outside supported range');
+      }
+    }
     return UiScreenConfig(
+        layout: layout,
         name: name,
         order: order,
         hidden: hidden,
@@ -178,6 +223,7 @@ class UiScreenConfig {
   }
 
   Map<String, dynamic> toJson() => {
+        if (layout.isNotEmpty) 'layout': layout,
         'order': order,
         'hidden': hidden,
         'density': density,

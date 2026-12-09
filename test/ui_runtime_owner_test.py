@@ -26,9 +26,9 @@ class PublisherTests(unittest.TestCase):
         return captured[0]
 
     def test_validation_is_read_only(self):
-        sql = self.invoke('--file', str(Path(__file__).parents[1] / 'design/ui-runtime/app.json'))
+        sql = self.invoke('--file', str(Path(__file__).parents[1] / 'design/ui-runtime/runtime3.json'))
         self.assertIn('draft_valid', sql)
-        self.assertIn('public.ui_runtime_config_v2', sql)
+        self.assertIn('public.ui_runtime_config_v3', sql)
         self.assertNotIn('update public.', sql)
         self.assertNotIn('insert into', sql)
 

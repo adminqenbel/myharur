@@ -1,11 +1,12 @@
 import 'dart:convert';
 import 'ui_screen_config.dart';
+import 'runtime_manifest.dart';
 
 /// Versioned, declarative UI only. No scripts, URLs, queries or permissions.
 class UiRuntimeConfig {
   static const schemaVersion = 1;
   static const minimumBuild = 15;
-  static const maxBytes = 32768;
+  static const maxBytes = 65536;
   static const blockTypes = {
     'weather',
     'reports',
@@ -17,8 +18,14 @@ class UiRuntimeConfig {
     'shortcuts',
   };
   static const actions = {'home', 'news', 'weather', 'reports', 'account'};
+  final RuntimeManifest? runtime;
+  RuntimeManifest get manifest => runtime ?? RuntimeManifest.defaults;
   final Map<String, UiScreenConfig>? screens;
-  int get schema => screens == null ? 1 : 2;
+  int get schema => runtime != null
+      ? 3
+      : screens == null
+          ? 1
+          : 2;
   UiScreenConfig screen(String name) =>
       screens?[name] ?? UiScreenConfig.defaults(name);
   final bool compact;
@@ -26,6 +33,7 @@ class UiRuntimeConfig {
 
   UiRuntimeConfig(
       {this.compact = false,
+      this.runtime,
       required List<UiBlock> blocks,
       Map<String, UiScreenConfig>? screens})
       : blocks = List.unmodifiable(blocks),
@@ -44,13 +52,19 @@ class UiRuntimeConfig {
       ]);
 
   factory UiRuntimeConfig.parse(Object? value) {
-    if (utf8.encode(jsonEncode(value)).length > maxBytes ||
+    if (utf8.encode(jsonEncode(value)).length >
+            (value is Map && value['schema'] == 3 ? maxBytes : 32768) ||
         value is! Map<String, dynamic>) {
       throw const FormatException('UI document is invalid or too large');
     }
-    _keys(value,
-        {'schema', 'density', 'blocks', if (value['schema'] == 2) 'screens'});
-    if (![1, 2].contains(value['schema']) ||
+    _keys(value, {
+      'schema',
+      'density',
+      'blocks',
+      if ([2, 3].contains(value['schema'])) 'screens',
+      if (value['schema'] == 3) 'runtime'
+    });
+    if (![1, 2, 3].contains(value['schema']) ||
         !['comfortable', 'compact'].contains(value['density'])) {
       throw const FormatException('Unsupported UI schema or density');
     }
@@ -74,7 +88,7 @@ class UiRuntimeConfig {
           'Keep at least one main content section visible');
     }
     Map<String, UiScreenConfig>? screens;
-    if (value['schema'] == 2) {
+    if ([2, 3].contains(value['schema'])) {
       final rawScreens = value['screens'];
       if (rawScreens is! Map<String, dynamic> ||
           rawScreens.length != 3 ||
@@ -83,10 +97,14 @@ class UiRuntimeConfig {
       }
       screens = {
         for (final name in UiScreenConfig.names)
-          name: UiScreenConfig.parse(name, rawScreens[name])
+          name: UiScreenConfig.parse(name, rawScreens[name],
+              extended: value['schema'] == 3)
       };
     }
     return UiRuntimeConfig(
+        runtime: value['schema'] == 3
+            ? RuntimeManifest.parse(value['runtime'])
+            : null,
         screens: screens,
         compact: value['density'] == 'compact',
         blocks: blocks);
@@ -94,6 +112,7 @@ class UiRuntimeConfig {
 
   Map<String, dynamic> toJson() => {
         'schema': schema,
+        if (runtime != null) 'runtime': runtime!.toJson(),
         if (screens != null)
           'screens': screens!.map((k, v) => MapEntry(k, v.toJson())),
         'density': compact ? 'compact' : 'comfortable',
@@ -232,6 +251,9 @@ class UiRuntimeSnapshot {
     final config = UiRuntimeConfig.parse(row['document']);
     if (config.schema == 2 && (build < 16 || minBuild < 16)) {
       throw const FormatException('Screen runtime requires build 16');
+    }
+    if (config.schema == 3 && (build < 17 || minBuild < 17)) {
+      throw const FormatException('Runtime 3 requires build 17');
     }
     return UiRuntimeSnapshot(revision, minBuild, config);
   }

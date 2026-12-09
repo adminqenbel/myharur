@@ -144,12 +144,12 @@ class _OtpSignInPageState extends State<OtpSignInPage> {
     final t = context.t;
     final ui = UiRuntimeScope.screen(context, 'login');
     return Scaffold(
-      backgroundColor: AppColors.background,
-      appBar: AppBar(backgroundColor: AppColors.background, elevation: 0),
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+      appBar: AppBar(backgroundColor: Theme.of(context).scaffoldBackgroundColor, elevation: 0),
       body: SafeArea(
         child: SingleChildScrollView(
           padding: EdgeInsets.fromLTRB(
-              ui.compact ? 16 : 24, 8, ui.compact ? 16 : 24, 24),
+              ui.horizontalPadding, 8, ui.horizontalPadding, 24),
           child: AnimatedSwitcher(
             duration: const Duration(milliseconds: 200),
             child: Column(
@@ -210,7 +210,7 @@ class _OtpSignInPageState extends State<OtpSignInPage> {
                       .copyWith(color: AppColors.danger))),
         const SizedBox(height: 18),
         PrimaryButton(
-            color: UiRuntimeScope.screen(context, 'login').color,
+            color: UiRuntimeScope.screen(context, 'login').colorFor(context),
             label: t.continueLabel,
             loading: _busy,
             onPressed: _send),
@@ -238,7 +238,7 @@ class _OtpSignInPageState extends State<OtpSignInPage> {
                       .copyWith(color: AppColors.danger))),
         const SizedBox(height: 18),
         PrimaryButton(
-            color: UiRuntimeScope.screen(context, 'login').color,
+            color: UiRuntimeScope.screen(context, 'login').colorFor(context),
             label: t.otpVerify,
             loading: _busy,
             onPressed: _busy ? null : _verify),

@@ -10,6 +10,7 @@ import '../../core/widgets/ui.dart';
 import '../../core/widgets/ui_runtime_scope.dart';
 import '../common/language_switch.dart';
 import 'otp_signin_page.dart';
+import '../runtime/runtime_features.dart';
 
 // ==============================================================================
 // AUTH PAGE: two clearly separate paths.
@@ -181,124 +182,149 @@ class _AuthPageState extends State<AuthPage> with WidgetsBindingObserver {
     final configured =
         SupabaseConfig.isConfigured && !UiRuntimeScope.isPreview(context);
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       body: SafeArea(
-          child: LayoutBuilder(
-              builder: (context, c) => SingleChildScrollView(
-                    keyboardDismissBehavior:
-                        ScrollViewKeyboardDismissBehavior.onDrag,
-                    padding:
-                        EdgeInsets.symmetric(horizontal: ui.compact ? 16 : 24),
-                    child: Center(
+          child: Column(children: [
+        Padding(
+            padding: EdgeInsets.fromLTRB(
+                ui.horizontalPadding, 12, ui.horizontalPadding, 0),
+            child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  widget.addingAccount
+                      ? IconButton(
+                          tooltip: t.closeAction,
+                          icon: const Icon(Icons.close_rounded),
+                          onPressed: () => Navigator.of(context).maybePop())
+                      : const SizedBox.shrink(),
+                  const LanguageSwitch(width: 168),
+                ])),
+        if (!SupabaseConfig.isConfigured)
+          Padding(
+              padding: const EdgeInsets.all(12),
+              child: Banner2(
+                  icon: Icons.cloud_off_rounded,
+                  text: t.noBackend,
+                  color: AppColors.warning)),
+        Expanded(
+            child: LayoutBuilder(
+                builder: (context, c) => SingleChildScrollView(
+                      keyboardDismissBehavior:
+                          ScrollViewKeyboardDismissBehavior.onDrag,
+                      padding: EdgeInsets.symmetric(
+                          horizontal: ui.horizontalPadding),
+                      child: Center(
                         child: ConstrainedBox(
-                      constraints:
-                          BoxConstraints(minHeight: c.maxHeight, maxWidth: 520),
-                      child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            const SizedBox(height: 12),
-                            Row(
-                                mainAxisAlignment:
-                                    MainAxisAlignment.spaceBetween,
+                            constraints: BoxConstraints(
+                                minHeight: c.maxHeight, maxWidth: ui.maxWidth),
+                            child: Column(
+                                mainAxisAlignment: ui.mainAlignment,
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
                                 children: [
-                                  widget.addingAccount
-                                      ? IconButton(
-                                          tooltip: t.closeAction,
-                                          icon: const Icon(Icons.close_rounded),
-                                          onPressed: () =>
-                                              Navigator.of(context).maybePop())
-                                      : const SizedBox.shrink(),
-                                  const LanguageSwitch(width: 168),
-                                ]),
-                            if (!SupabaseConfig.isConfigured)
-                              Banner2(
-                                  icon: Icons.cloud_off_rounded,
-                                  text: t.noBackend,
-                                  color: AppColors.warning),
-                            const SizedBox(height: 16),
-                            RuntimeScreenBlocks(config: ui, children: {
-                              'brand': const Padding(
-                                  padding: EdgeInsets.symmetric(vertical: 18),
-                                  child: Center(child: BrandLogo(width: 210))),
-                              'intro': Column(
-                                  crossAxisAlignment:
-                                      CrossAxisAlignment.stretch,
-                                  children: [
-                                    if (_tab == 1) ...[
-                                      Text(
-                                          ui.label(context, 'register_title',
-                                              t.registerWelcome),
-                                          textAlign: ui.textAlign,
-                                          style: AppTextStyles.title3),
-                                      const SizedBox(height: 8),
-                                    ],
-                                    Text(
-                                        _tab == 0
-                                            ? ui.label(
-                                                context,
-                                                'signin_subtitle',
-                                                t.signInExplain)
-                                            : ui.label(
-                                                context,
-                                                'register_subtitle',
-                                                t.registerExplain),
-                                        textAlign: ui.textAlign,
-                                        style: AppTextStyles.subheadline
-                                            .copyWith(
-                                                color:
-                                                    AppColors.secondaryLabel)),
-                                  ]),
-                              'methods': Column(
-                                  crossAxisAlignment:
-                                      CrossAxisAlignment.stretch,
-                                  children: [
-                                    SegmentedPill(
-                                        labels: [t.tabSignIn, t.tabRegister],
-                                        selected: _tab,
-                                        onChanged: (i) => setState(() {
-                                              _tab = i;
-                                              _otherMethods = false;
-                                              _error = null;
-                                            })),
-                                    const SizedBox(height: 18),
-                                    AnimatedSize(
-                                        duration:
-                                            const Duration(milliseconds: 260),
-                                        curve: Curves.easeOutCubic,
-                                        alignment: Alignment.topCenter,
-                                        child: _methodButtons(
-                                            context, configured)),
-                                  ]),
-                              if (widget.onGuest != null)
-                                'guest': Center(
-                                    child: TextButton(
-                                        onPressed: widget.onGuest,
-                                        style: TextButton.styleFrom(
-                                            foregroundColor:
-                                                AppColors.secondaryLabel,
-                                            textStyle: AppTextStyles.caption1,
-                                            minimumSize: const Size(48, 40),
-                                            padding: const EdgeInsets.symmetric(
-                                                horizontal: 12, vertical: 8)),
-                                        child: Text(t.browseAsGuest))),
-                              'notice': RuntimeScreenNotice(config: ui),
-                              'footer': Padding(
-                                  padding:
-                                      const EdgeInsets.only(top: 4, bottom: 14),
-                                  child: Text(t.authFooter,
-                                      textAlign: TextAlign.center,
-                                      style: AppTextStyles.caption2)),
-                            }),
-                            if (_error != null)
-                              Padding(
-                                  padding: const EdgeInsets.only(bottom: 16),
-                                  child: Text(_error!,
-                                      textAlign: TextAlign.center,
-                                      style: AppTextStyles.footnote
-                                          .copyWith(color: AppColors.danger))),
-                          ]),
-                    )),
-                  ))),
+                                  const RuntimeSlot('login_before'),
+                                  RuntimeScreenBlocks(config: ui, children: {
+                                    'brand': Padding(
+                                        padding: const EdgeInsets.symmetric(
+                                            vertical: 18),
+                                        child: Center(
+                                            child: BrandLogo(
+                                                width: ui.logoWidth))),
+                                    'intro': Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.stretch,
+                                        children: [
+                                          if (_tab == 1) ...[
+                                            Text(
+                                                ui.label(
+                                                    context,
+                                                    'register_title',
+                                                    t.registerWelcome),
+                                                textAlign: ui.textAlign,
+                                                style: AppTextStyles.title3),
+                                            const SizedBox(height: 8)
+                                          ],
+                                          Text(
+                                              _tab == 0
+                                                  ? ui.label(
+                                                      context,
+                                                      'signin_subtitle',
+                                                      t.signInExplain)
+                                                  : ui.label(
+                                                      context,
+                                                      'register_subtitle',
+                                                      t.registerExplain),
+                                              textAlign: ui.textAlign,
+                                              style: AppTextStyles.subheadline
+                                                  .copyWith(
+                                                      color: AppColors
+                                                          .secondaryLabel)),
+                                        ]),
+                                    'methods': Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.stretch,
+                                        children: [
+                                          SegmentedPill(
+                                              labels: [
+                                                t.tabSignIn,
+                                                t.tabRegister
+                                              ],
+                                              selected: _tab,
+                                              onChanged: (i) => setState(() {
+                                                    _tab = i;
+                                                    _otherMethods = false;
+                                                    _error = null;
+                                                  })),
+                                          const SizedBox(height: 18),
+                                          AnimatedSize(
+                                              duration: MediaQuery
+                                                      .disableAnimationsOf(
+                                                          context)
+                                                  ? Duration.zero
+                                                  : const Duration(
+                                                      milliseconds: 260),
+                                              curve: Curves.easeOutCubic,
+                                              alignment: Alignment.topCenter,
+                                              child: _methodButtons(
+                                                  context, configured)),
+                                        ]),
+                                    if (widget.onGuest != null)
+                                      'guest': Center(
+                                          child: TextButton(
+                                              onPressed: widget.onGuest,
+                                              style: TextButton.styleFrom(
+                                                  foregroundColor:
+                                                      AppColors.secondaryLabel,
+                                                  textStyle:
+                                                      AppTextStyles.caption1,
+                                                  minimumSize:
+                                                      const Size(48, 40),
+                                                  padding: const EdgeInsets
+                                                      .symmetric(
+                                                      horizontal: 12,
+                                                      vertical: 8)),
+                                              child: Text(t.browseAsGuest))),
+                                    'notice': RuntimeScreenNotice(config: ui),
+                                    'footer': Padding(
+                                        padding: const EdgeInsets.only(
+                                            top: 4, bottom: 14),
+                                        child: Text(t.authFooter,
+                                            textAlign: TextAlign.center,
+                                            style: AppTextStyles.caption2)),
+                                  }),
+                                  const RuntimeSlot('login_after'),
+                                  if (_error != null)
+                                    Padding(
+                                        padding:
+                                            const EdgeInsets.only(bottom: 16),
+                                        child: Text(_error!,
+                                            textAlign: TextAlign.center,
+                                            style: AppTextStyles.footnote
+                                                .copyWith(
+                                                    color: AppColors.danger))),
+                                ])),
+                      ),
+                    ))),
+      ])),
     );
   }
 
@@ -360,7 +386,7 @@ class _AuthPageState extends State<AuthPage> with WidgetsBindingObserver {
       const SizedBox(height: 14),
       PrimaryButton(
           label: t.usernameSignIn,
-          color: UiRuntimeScope.screen(context, 'login').color,
+          color: UiRuntimeScope.screen(context, 'login').colorFor(context),
           loading: _usernameBusy,
           onPressed: configured ? _usernameSignIn : null),
       const SizedBox(height: 10),
@@ -438,7 +464,8 @@ class _OtpButton extends StatelessWidget {
                 children: [
                   Icon(icon,
                       size: 22,
-                      color: UiRuntimeScope.screen(context, 'login').color),
+                      color: UiRuntimeScope.screen(context, 'login')
+                          .colorFor(context)),
                   const SizedBox(width: 12),
                   Flexible(
                       child: Text(label,

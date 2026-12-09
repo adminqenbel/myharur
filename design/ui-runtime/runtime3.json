@@ -1,0 +1,152 @@
+{
+  "schema": 3,
+  "density": "comfortable",
+  "blocks": [
+    {
+      "id": "weather",
+      "type": "weather",
+      "visible": true
+    },
+    {
+      "id": "reports",
+      "type": "reports",
+      "visible": true
+    },
+    {
+      "id": "sponsored",
+      "type": "sponsored",
+      "visible": true
+    },
+    {
+      "id": "events",
+      "type": "events",
+      "visible": true
+    },
+    {
+      "id": "jobs",
+      "type": "jobs",
+      "visible": true
+    },
+    {
+      "id": "news",
+      "type": "news",
+      "visible": true
+    }
+  ],
+  "screens": {
+    "login": {
+      "order": [
+        "brand",
+        "intro",
+        "methods",
+        "guest",
+        "notice",
+        "footer"
+      ],
+      "hidden": [
+        "notice"
+      ],
+      "density": "comfortable",
+      "surface": "plain",
+      "alignment": "center",
+      "accent": "brand",
+      "copy": {},
+      "method_order": [
+        "google",
+        "email",
+        "other"
+      ],
+      "layout": {
+        "vertical_alignment": "center",
+        "gap": 16,
+        "padding": 24,
+        "max_width": 520,
+        "logo_width": 210,
+        "radius": 18
+      }
+    },
+    "onboarding": {
+      "order": [
+        "heading",
+        "notice",
+        "form"
+      ],
+      "hidden": [
+        "notice"
+      ],
+      "density": "comfortable",
+      "surface": "plain",
+      "alignment": "start",
+      "accent": "brand",
+      "copy": {},
+      "layout": {
+        "vertical_alignment": "start",
+        "gap": 16,
+        "padding": 24,
+        "max_width": 520,
+        "logo_width": 210,
+        "radius": 18
+      }
+    },
+    "account": {
+      "order": [
+        "identity",
+        "privacy",
+        "staff",
+        "profile",
+        "preferences",
+        "signin",
+        "safety",
+        "support",
+        "switcher",
+        "session",
+        "notice",
+        "footer"
+      ],
+      "hidden": [
+        "notice"
+      ],
+      "density": "comfortable",
+      "surface": "plain",
+      "alignment": "start",
+      "accent": "brand",
+      "copy": {},
+      "layout": {
+        "vertical_alignment": "start",
+        "gap": 16,
+        "padding": 24,
+        "max_width": 520,
+        "logo_width": 210,
+        "radius": 18
+      }
+    }
+  },
+  "runtime": {
+    "enabled": true,
+    "branding": {
+      "logo": null,
+      "font": null,
+      "splash": "write",
+      "splash_ms": 900
+    },
+    "theme": {
+      "palette": "blue",
+      "background": "grouped",
+      "text_scale": 1.0,
+      "motion": "full"
+    },
+    "navigation": {
+      "order": [
+        "home",
+        "news",
+        "weather",
+        "reports",
+        "account"
+      ],
+      "labels": {}
+    },
+    "assets": {},
+    "pages": [],
+    "placements": {}
+  }
+}

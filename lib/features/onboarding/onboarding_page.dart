@@ -5,6 +5,7 @@ import '../../core/theme/app_theme.dart';
 import '../../core/widgets/ui.dart';
 import '../../core/widgets/ui_runtime_scope.dart';
 import '../common/language_switch.dart';
+import '../runtime/runtime_features.dart';
 
 // ==============================================================================
 // ONBOARDING — a short, blocking flow: username -> about you -> occupation.
@@ -96,10 +97,10 @@ class _StepScaffold extends StatelessWidget {
         ['username', 'password', 'profile', 'occupation'][step - 1];
     final preview = UiRuntimeScope.isPreview(context);
     return Scaffold(
-        backgroundColor: AppColors.background,
+        backgroundColor: Theme.of(context).scaffoldBackgroundColor,
         body: SafeArea(
           child: Padding(
-            padding: EdgeInsets.symmetric(horizontal: ui.compact ? 16 : 24),
+            padding: EdgeInsets.symmetric(horizontal: ui.horizontalPadding),
             child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
@@ -119,7 +120,7 @@ class _StepScaffold extends StatelessWidget {
                                                   i < _totalSteps - 1 ? 6 : 0),
                                           decoration: BoxDecoration(
                                               color: i < step
-                                                  ? ui.color
+                                                  ? ui.colorFor(context)
                                                   : AppColors.separator,
                                               borderRadius:
                                                   BorderRadius.circular(2))),
@@ -133,9 +134,8 @@ class _StepScaffold extends StatelessWidget {
                       style: AppTextStyles.footnote),
                   const SizedBox(height: 6),
                   Expanded(
-                      child: SingleChildScrollView(
-                    keyboardDismissBehavior:
-                        ScrollViewKeyboardDismissBehavior.onDrag,
+                      child: RuntimeViewport(
+                    config: ui,
                     child: RuntimeScreenBlocks(config: ui, children: {
                       'heading': Column(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -152,7 +152,13 @@ class _StepScaffold extends StatelessWidget {
                                 textAlign: ui.textAlign),
                           ]),
                       'notice': RuntimeScreenNotice(config: ui),
-                      'form': content,
+                      'form': Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            const RuntimeSlot('onboarding_before'),
+                            content,
+                            const RuntimeSlot('onboarding_after')
+                          ]),
                     }),
                   )),
                   if (error != null)
@@ -163,7 +169,7 @@ class _StepScaffold extends StatelessWidget {
                             style: AppTextStyles.footnote
                                 .copyWith(color: AppColors.danger))),
                   PrimaryButton(
-                      color: ui.color,
+                      color: ui.colorFor(context),
                       label: buttonLabel,
                       onPressed: preview ? null : onNext,
                       loading: loading),
@@ -192,8 +198,27 @@ class _UsernameStepState extends State<_UsernameStep> {
   bool _loading = false;
   String? _error;
 
-  static const _reserved = {'admin', 'superadmin', 'qenbel', 'official', 'govt', 'police', 'harur', 'support', 'moderator', 'myharur'};
-  static const _bad = {'fuck', 'shit', 'bitch', 'thevidiya', 'thevadiya', 'otha', 'pundai'};
+  static const _reserved = {
+    'admin',
+    'superadmin',
+    'qenbel',
+    'official',
+    'govt',
+    'police',
+    'harur',
+    'support',
+    'moderator',
+    'myharur'
+  };
+  static const _bad = {
+    'fuck',
+    'shit',
+    'bitch',
+    'thevidiya',
+    'thevadiya',
+    'otha',
+    'pundai'
+  };
 
   @override
   void dispose() {
@@ -208,7 +233,10 @@ class _UsernameStepState extends State<_UsernameStep> {
     if (!RegExp(r'^[a-z0-9_]+$').hasMatch(u)) return _UsernameProblem.chars;
     final stripped = u.replaceAll('_', '');
     for (final r in _reserved) {
-      if (stripped == r || (stripped.startsWith(r) && stripped.length <= r.length + 4)) return _UsernameProblem.reserved;
+      if (stripped == r ||
+          (stripped.startsWith(r) && stripped.length <= r.length + 4)) {
+        return _UsernameProblem.reserved;
+      }
     }
     for (final b in _bad) {
       if (stripped.contains(b)) return _UsernameProblem.bad;
@@ -278,10 +306,13 @@ class _UsernameStepState extends State<_UsernameStep> {
             textInputAction: TextInputAction.done,
             onSubmitted: (_) => _next(),
             onChanged: (_) => setState(() => _error = null),
-            decoration: InputDecoration(prefixText: '@', hintText: 'your_name', labelText: t.username),
+            decoration: InputDecoration(
+                prefixText: '@', hintText: 'your_name', labelText: t.username),
           ),
           const SizedBox(height: 10),
-          Padding(padding: const EdgeInsets.symmetric(horizontal: 4), child: Text(t.usernameHint, style: AppTextStyles.caption1)),
+          Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 4),
+              child: Text(t.usernameHint, style: AppTextStyles.caption1)),
         ],
       ),
     );
@@ -360,14 +391,23 @@ class _PasswordStepState extends State<_PasswordStep> {
             decoration: InputDecoration(
               labelText: t.newPassword,
               suffixIcon: IconButton(
-                icon: Icon(_obscure ? Icons.visibility_outlined : Icons.visibility_off_outlined, color: AppColors.tertiaryLabel),
+                icon: Icon(
+                    _obscure
+                        ? Icons.visibility_outlined
+                        : Icons.visibility_off_outlined,
+                    color: AppColors.tertiaryLabel),
                 onPressed: () => setState(() => _obscure = !_obscure),
               ),
             ),
           ),
           const SizedBox(height: 10),
-          TextField(controller: _confirm, obscureText: _obscure, decoration: InputDecoration(labelText: t.confirmPassword)),
-          Padding(padding: const EdgeInsets.fromLTRB(4, 8, 4, 0), child: Text(t.passwordRules, style: AppTextStyles.caption1)),
+          TextField(
+              controller: _confirm,
+              obscureText: _obscure,
+              decoration: InputDecoration(labelText: t.confirmPassword)),
+          Padding(
+              padding: const EdgeInsets.fromLTRB(4, 8, 4, 0),
+              child: Text(t.passwordRules, style: AppTextStyles.caption1)),
         ],
       ),
     );
@@ -396,7 +436,8 @@ class _ProfileStepState extends State<_ProfileStep> {
     final p = AuthService.currentProfile;
     // Pre-fill from the Google account so most people just tap Continue.
     final google = AuthService.googleName;
-    _nameCtrl.text = p.fullName != 'Harur Resident' ? p.fullName : (google ?? '');
+    _nameCtrl.text =
+        p.fullName != 'Harur Resident' ? p.fullName : (google ?? '');
     _phoneCtrl.text = p.phone;
     if (p.bloodGroup.isNotEmpty) _blood = p.bloodGroup;
   }
@@ -455,10 +496,13 @@ class _ProfileStepState extends State<_ProfileStep> {
           TextField(
             controller: _phoneCtrl,
             keyboardType: TextInputType.phone,
-            decoration: InputDecoration(labelText: t.phoneOptional, hintText: '+91'),
+            decoration:
+                InputDecoration(labelText: t.phoneOptional, hintText: '+91'),
           ),
           const SizedBox(height: 22),
-          Padding(padding: const EdgeInsets.only(left: 4, bottom: 10), child: Text(t.bloodGroupOptional, style: AppTextStyles.footnote)),
+          Padding(
+              padding: const EdgeInsets.only(left: 4, bottom: 10),
+              child: Text(t.bloodGroupOptional, style: AppTextStyles.footnote)),
           Wrap(
             spacing: 8,
             runSpacing: 8,
@@ -496,7 +540,8 @@ class _OccupationStepState extends State<_OccupationStep> {
       _loading = true;
       _error = null;
     });
-    final ok = await AuthService.saveProfile(occupation: _selected, onboardingState: 'COMPLETE');
+    final ok = await AuthService.saveProfile(
+        occupation: _selected, onboardingState: 'COMPLETE');
     if (!mounted) return;
     setState(() {
       _loading = false;
@@ -515,7 +560,14 @@ class _OccupationStepState extends State<_OccupationStep> {
       ('farmer', t.occFarmer, Icons.agriculture_rounded),
       ('other', t.occOther, Icons.more_horiz_rounded),
     ];
-    const colors = [Color(0xFF5E5CE6), Color(0xFFFF9500), Color(0xFF007AFF), Color(0xFF34AADC), Color(0xFF30B350), Color(0xFF8E8E93)];
+    const colors = [
+      Color(0xFF5E5CE6),
+      Color(0xFFFF9500),
+      Color(0xFF007AFF),
+      Color(0xFF34AADC),
+      Color(0xFF30B350),
+      Color(0xFF8E8E93)
+    ];
 
     return _StepScaffold(
       step: 4,
@@ -537,7 +589,8 @@ class _OccupationStepState extends State<_OccupationStep> {
               trailing: AnimatedOpacity(
                 duration: const Duration(milliseconds: 180),
                 opacity: _selected == options[i].$1 ? 1 : 0,
-                child: const Icon(Icons.check_rounded, color: AppColors.primary),
+                child:
+                    const Icon(Icons.check_rounded, color: AppColors.primary),
               ),
               onTap: () => setState(() => _selected = options[i].$1),
             ),
@@ -558,10 +611,12 @@ class _AutoCompleteState extends State<_AutoComplete> {
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) => AuthService.saveProfile(onboardingState: 'COMPLETE'));
+    WidgetsBinding.instance.addPostFrameCallback(
+        (_) => AuthService.saveProfile(onboardingState: 'COMPLETE'));
   }
 
   @override
-  Widget build(BuildContext context) =>
-      const Scaffold(backgroundColor: AppColors.background, body: Center(child: CircularProgressIndicator()));
+  Widget build(BuildContext context) => Scaffold(
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+      body: const Center(child: CircularProgressIndicator()));
 }

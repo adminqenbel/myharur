@@ -19,6 +19,7 @@ import 'my_posts_page.dart';
 import 'notifications_page.dart';
 import 'switch_account_sheet.dart';
 import 'privacy_page.dart';
+import '../runtime/runtime_features.dart';
 
 // ==============================================================================
 // ACCOUNT: Google profile, security by QenShar, profile details, language, sign-in options,
@@ -140,6 +141,8 @@ class _AccountPageState extends State<AccountPage> {
           slivers: [
             LargeTitleSliver(title: ui.label(context, 'title', t.accountTitle)),
             refreshSliver(_refresh),
+            const SliverToBoxAdapter(child: RuntimeSlot('account_top')),
+            const SliverToBoxAdapter(child: RuntimeFeatureLinks()),
             SliverToBoxAdapter(
                 child: RuntimeScreenBlocks(config: ui, children: {
               'identity': Padding(
@@ -440,6 +443,7 @@ class _AccountPageState extends State<AccountPage> {
                   padding: const EdgeInsets.symmetric(horizontal: 16),
                   child: RuntimeScreenNotice(config: ui)),
             })),
+            const SliverToBoxAdapter(child: RuntimeSlot('account_bottom')),
           ],
         );
       },

@@ -11,7 +11,7 @@ class UiScreenEditor extends StatelessWidget {
   void _change(String key, Object value) {
     final json = config.toJson();
     json[key] = value;
-    onChanged(UiScreenConfig.parse(config.name, json));
+    onChanged(UiScreenConfig.parse(config.name, json, extended: true));
   }
 
   Future<void> _editCopy(BuildContext context, String key) async {
@@ -54,13 +54,16 @@ class UiScreenEditor extends StatelessWidget {
                     FilledButton(
                         onPressed: () {
                           try {
-                            UiScreenConfig.parse(config.name, {
-                              ...config.toJson(),
-                              'copy': {
-                                ...config.copy,
-                                key: {'en': en.text, 'ta': ta.text},
-                              }
-                            });
+                            UiScreenConfig.parse(
+                                config.name,
+                                {
+                                  ...config.toJson(),
+                                  'copy': {
+                                    ...config.copy,
+                                    key: {'en': en.text, 'ta': ta.text},
+                                  }
+                                },
+                                extended: true);
                             Navigator.pop(ctx, true);
                           } on FormatException catch (e) {
                             update(() => error = e.message);
@@ -95,7 +98,7 @@ class UiScreenEditor extends StatelessWidget {
           'density': ['comfortable', 'compact'],
           'surface': ['plain', 'outlined'],
           'alignment': ['start', 'center'],
-          'accent': ['blue', 'indigo', 'teal'],
+          'accent': ['brand', 'blue', 'indigo', 'teal'],
         }.entries)
           Padding(
               padding: const EdgeInsets.only(bottom: 12),
@@ -112,6 +115,36 @@ class UiScreenEditor extends StatelessWidget {
                   if (value != null) _change(setting.key, value);
                 },
               )),
+        DropdownButtonFormField<String>(
+            key:
+                ValueKey('vertical:${config.name}:${config.verticalAlignment}'),
+            initialValue: config.verticalAlignment,
+            decoration:
+                const InputDecoration(labelText: 'Vertical content alignment'),
+            items: [
+              for (final v in ['start', 'center', 'end', 'space_between'])
+                DropdownMenuItem(value: v, child: Text(v))
+            ],
+            onChanged: (v) {
+              final layout = {...config.layout, 'vertical_alignment': v};
+              _change('layout', layout);
+            }),
+        for (final setting in {
+          'gap': [0.0, 32.0, config.gap],
+          'padding': [12.0, 32.0, config.horizontalPadding],
+          'max_width': [320.0, 720.0, config.maxWidth],
+          'logo_width': [120.0, 300.0, config.logoWidth],
+          'radius': [8.0, 32.0, config.radius]
+        }.entries)
+          Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text('${setting.key}: ${setting.value[2].round()}'),
+            Slider(
+                min: setting.value[0],
+                max: setting.value[1],
+                value: setting.value[2],
+                onChanged: (v) => _change('layout',
+                    {...config.layout, setting.key: v.roundToDouble()})),
+          ]),
         ReorderableListView.builder(
             shrinkWrap: true,
             physics: const NeverScrollableScrollPhysics(),
@@ -124,7 +157,7 @@ class UiScreenEditor extends StatelessWidget {
             itemBuilder: (ctx, i) {
               final id = config.order[i];
               final optional =
-                  UiScreenConfig.optional[config.name]!.contains(id);
+                  UiScreenConfig.optional[config.name]!.contains(id) || (config.name == 'login' && id == 'footer');
               return ListTile(
                   key: ValueKey('${config.name}:$id'),
                   contentPadding: const EdgeInsets.only(right: 44),

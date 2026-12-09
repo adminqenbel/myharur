@@ -23,21 +23,21 @@ def main():
     source = parser.add_mutually_exclusive_group(required=True)
     source.add_argument('--file', type=Path)
     source.add_argument('--restore-revision', type=int)
-    parser.add_argument('--channel', type=int, choices=[1, 2], default=2)
+    parser.add_argument('--channel', type=int, choices=[1, 2, 3], default=3)
     parser.add_argument('--expected-revision', type=int)
     parser.add_argument('--note', default='Owner UI publication')
     parser.add_argument('--publish', action='store_true')
     parser.add_argument('--cli', default=shutil.which('supabase'))
     args = parser.parse_args()
-    suffix = '_v2' if args.channel == 2 else ''
-    validator = 'ui_runtime_document_v2_valid' if args.channel == 2 else 'ui_runtime_document_valid'
+    suffix = '' if args.channel == 1 else f'_v{args.channel}'
+    validator = 'ui_runtime_document_valid' if args.channel == 1 else f'ui_runtime_document_v{args.channel}_valid'
     if not args.cli or (args.publish and (args.expected_revision or 0) < 1):
         parser.error('Provide --cli, and --expected-revision when publishing')
     if len(args.note) > 160:
         parser.error('Note must be at most 160 characters')
     if args.file:
-        if args.file.stat().st_size > 32768:
-            parser.error('UI document exceeds 32 KiB')
+        if args.file.stat().st_size > (65536 if args.channel == 3 else 32768):
+            parser.error('UI document exceeds channel size limit')
         document = json.dumps(json.loads(args.file.read_text(encoding='utf-8')), ensure_ascii=False)
         source_sql = f'{literal(document)}::jsonb'
     else:
@@ -52,6 +52,7 @@ def main():
         tag = '$ui_' + uuid.uuid4().hex + '$'
         while tag in source_sql or tag in args.note:
             tag = '$ui_' + uuid.uuid4().hex + '$'
+        asset_check = "if not public.runtime_assets_present(doc) then raise exception 'missing_runtime_asset'; end if;" if args.channel == 3 else ""
         sql = f"""begin;
 do {tag}
 declare doc jsonb := {source_sql}; rev bigint;
@@ -59,6 +60,7 @@ begin
   select revision into rev from public.ui_runtime_config{suffix} where id=1 for update;
   if rev is distinct from {args.expected_revision} then raise exception 'revision_conflict'; end if;
   if not public.{validator}(doc) then raise exception 'invalid_ui_document'; end if;
+  {asset_check}
   insert into public.ui_runtime_history{suffix}(revision,document,note) values(rev+1,doc,{literal(args.note)});
   update public.ui_runtime_config{suffix} set revision=rev+1,document=doc,updated_at=now() where id=1;
 end {tag};

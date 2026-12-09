@@ -61,10 +61,9 @@ class AppSpacing {
 }
 
 class AppTextStyles {
-  static const _f = 'Inter';
   // Slightly taller line-height keeps Tamil glyphs from clipping.
   static TextStyle _s(double size, FontWeight w, {double ls = 0, Color color = AppColors.ink, double h = 1.28}) =>
-      TextStyle(fontFamily: _f, fontSize: size, fontWeight: w, letterSpacing: ls, color: color, height: h);
+      TextStyle( fontSize: size, fontWeight: w, letterSpacing: ls, color: color, height: h);
 
   static final largeTitle = _s(34, FontWeight.w700, ls: -0.6, h: 1.15);
   static final title1 = _s(28, FontWeight.w700, ls: -0.4, h: 1.2);

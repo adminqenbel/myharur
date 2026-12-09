@@ -20,6 +20,8 @@ import '../news/news_page.dart' show categoryColor, newsCategoryName;
 import '../reports/alert_widgets.dart';
 import '../weather/weather_teaser.dart';
 import 'runtime_blocks.dart';
+import '../runtime/runtime_features.dart';
+import '../../core/widgets/ui_runtime_scope.dart';
 
 // ==============================================================================
 // HOME: three sliding rails (weather, latest reports, latest news). Swipe sideways inside a rail;
@@ -53,6 +55,7 @@ class _HomePageState extends State<HomePage> {
     _timer = Timer.periodic(const Duration(minutes: 3), (_) => _load());
     AuthNotifier.instance.addListener(_onAuthChanged);
     _runtime.addListener(_onRuntimeChanged);
+    FeatureFlagService.changes.addListener(_onFlagsChanged);
   }
 
   @override
@@ -60,8 +63,11 @@ class _HomePageState extends State<HomePage> {
     _timer?.cancel();
     AuthNotifier.instance.removeListener(_onAuthChanged);
     _runtime.removeListener(_onRuntimeChanged);
+    FeatureFlagService.changes.removeListener(_onFlagsChanged);
     super.dispose();
   }
+
+  void _onFlagsChanged() { if (mounted) { setState(() {}); _load(); } }
 
   void _onRuntimeChanged() {
     if (mounted && widget.runtimeOverride == null) setState(() {});
@@ -130,7 +136,10 @@ class _HomePageState extends State<HomePage> {
   @override
   Widget build(BuildContext context) {
     final t = context.t;
-    final runtime = widget.runtimeOverride ?? _runtime.current.config;
+    final runtime = widget.runtimeOverride ??
+        (widget.runtimeService != null
+            ? _runtime.current.config
+            : UiRuntimeScope.configOf(context));
     final profile = AuthService.currentProfile;
     final first = profile.fullName.trim().isEmpty
         ? ''
@@ -170,6 +179,8 @@ class _HomePageState extends State<HomePage> {
               ),
             ),
           ),
+        const SliverToBoxAdapter(child: RuntimeSlot('home_top')),
+        const SliverToBoxAdapter(child: RuntimeFeatureLinks()),
         for (final block in runtime.blocks)
           if (block.visible &&
               (block.type != 'events' ||
@@ -185,6 +196,7 @@ class _HomePageState extends State<HomePage> {
                   ignoring: widget.runtimeOverride != null,
                   sliver: _runtimeBlock(context, block)),
             ),
+        const SliverToBoxAdapter(child: RuntimeSlot('home_bottom')),
         const SliverToBoxAdapter(child: SizedBox(height: 24)),
       ],
     );

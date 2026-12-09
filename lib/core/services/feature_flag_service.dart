@@ -9,6 +9,7 @@ import '../util/secure_log.dart';
 // Toggled by admin via QenBel Administration without an app store release.
 // ==============================================================================
 class FeatureFlagService {
+  static final changes = ValueNotifier<int>(0);
   static Map<String, bool> _flags = {
     'jobs': false,
     'events': false,
@@ -32,7 +33,8 @@ class FeatureFlagService {
         fetched[row['module'] as String] = row['enabled'] as bool? ?? false;
       }
       if (fetched.isNotEmpty) {
-        _flags = {..._flags, ...fetched};
+        final next = {..._flags, ...fetched};
+        if (!mapEquals(_flags,next)) { _flags = next; changes.value++; }
       }
       _loaded = true;
       secureLog('[FLAGS] Loaded: $_flags');
@@ -68,6 +70,7 @@ class FeatureFlagService {
     try {
       await client.rpc('admin_set_module_flag', params: {'p_module': module, 'p_enabled': enabled});
       _flags = {..._flags, module: enabled};
+      changes.value++;
       return null;
     } on PostgrestException catch (e) {
       if (e.message.contains('aal2_required')) return 'aal2_required';

@@ -6,6 +6,9 @@ import '../../core/services/ui_runtime_service.dart';
 import '../../core/models/ui_screen_config.dart';
 import 'ui_screen_editor.dart';
 import 'ui_runtime_preview.dart';
+import '../../core/models/runtime_manifest.dart';
+import 'runtime_workbench.dart';
+import 'runtime_submissions_page.dart';
 
 /// Local drafts never affect other users until the server authorizes Publish.
 class UiRuntimePage extends StatefulWidget {
@@ -17,6 +20,7 @@ class UiRuntimePage extends StatefulWidget {
 class _UiRuntimePageState extends State<UiRuntimePage> {
   late List<UiBlock> _blocks;
   late Map<String, UiScreenConfig> _screens;
+  late RuntimeManifest _manifest;
   String _screen = 'home';
   bool _compact = false;
   bool _busy = true;
@@ -36,6 +40,7 @@ class _UiRuntimePageState extends State<UiRuntimePage> {
   }
 
   void _setDraft(UiRuntimeConfig config) {
+    _manifest = config.manifest;
     _blocks = config.blocks.toList();
     _screens = {
       for (final name in UiScreenConfig.names) name: config.screen(name)
@@ -43,19 +48,22 @@ class _UiRuntimePageState extends State<UiRuntimePage> {
     _compact = config.compact;
   }
 
-  UiRuntimeConfig _validated() => UiRuntimeConfig.parse(
-      UiRuntimeConfig(compact: _compact, blocks: _blocks, screens: _screens)
-          .toJson());
+  UiRuntimeConfig _validated() => UiRuntimeConfig.parse(UiRuntimeConfig(
+          compact: _compact,
+          blocks: _blocks,
+          screens: _screens,
+          runtime: _manifest)
+      .toJson());
 
   Future<void> _load() async {
     final fetched = await UiRuntimeService.instance.refresh(force: true);
-    final ok = fetched && UiRuntimeService.instance.current.config.schema == 2;
+    final ok = fetched && UiRuntimeService.instance.current.config.schema == 3;
     List<Map<String, dynamic>> history = [];
     try {
       final client = SupabaseConfig.client;
       if (client != null) {
         history = await client
-            .from('ui_runtime_history_v2')
+            .from('ui_runtime_history_v3')
             .select('revision,document,note,created_at')
             .order('revision', ascending: false)
             .limit(10);
@@ -109,7 +117,7 @@ class _UiRuntimePageState extends State<UiRuntimePage> {
     try {
       final client = SupabaseConfig.client;
       if (client == null) throw StateError('Offline');
-      await client.rpc('publish_ui_runtime_v2', params: {
+      await client.rpc('publish_ui_runtime_v3', params: {
         'p_expected_revision': _revision,
         'p_document': config.toJson(),
         'p_note': 'Published from MyHarur UI editor',
@@ -277,8 +285,8 @@ class _UiRuntimePageState extends State<UiRuntimePage> {
                 padding: const EdgeInsets.all(16),
                 children: [
                   Text(tr(
-                      'Published revision $_revision · UI schema 2 · Build 16+',
-                      'வெளியீடு $_revision · திரை அமைப்பு 2 · Build 16+')),
+                      'Published revision $_revision · UI schema 3 · Build 17+',
+                      'வெளியீடு $_revision · திரை அமைப்பு 3 · Build 17+')),
                   const SizedBox(height: 8),
                   Text(tr(
                       'Design home, login, onboarding and account pages. Blank text uses native translations. '
@@ -300,14 +308,28 @@ class _UiRuntimePageState extends State<UiRuntimePage> {
                       decoration:
                           const InputDecoration(labelText: 'Screen to design'),
                       items: [
-                        for (final name in ['home', ...UiScreenConfig.names])
+                        for (final name in [
+                          'home',
+                          ...UiScreenConfig.names,
+                          'runtime'
+                        ])
                           DropdownMenuItem(value: name, child: Text(name))
                       ],
                       onChanged: (name) {
                         if (name != null) setState(() => _screen = name);
                       }),
                   const SizedBox(height: 16),
-                  if (_screen != 'home')
+                  if (_screen == 'runtime') ...[
+                    RuntimeWorkbench(
+                        manifest: _manifest,
+                        onChanged: (m) => setState(() => _manifest = m)),
+                    TextButton(
+                        onPressed: () => Navigator.of(context).push(
+                            MaterialPageRoute(
+                                builder: (_) =>
+                                    const RuntimeSubmissionsPage())),
+                        child: const Text('View submitted forms')),
+                  ] else if (_screen != 'home')
                     UiScreenEditor(
                         key: ValueKey(_screen),
                         config: _screens[_screen]!,

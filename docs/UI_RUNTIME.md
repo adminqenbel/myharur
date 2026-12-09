@@ -1,97 +1,100 @@
-# MyHarur UI runtime
+# MyHarur runtime 3 (build 17)
 
-Build 16 extends the native runtime to **home, login (including email/phone
-entry), onboarding and account**. Install this release once to enable the new
-components. Later changes within these presentation contracts arrive remotely.
-Native capabilities and components outside the contracts still need an APK.
+Build 17 adds a lightweight native runtime for branding, layouts, navigation and
+new data-driven features. Supported changes publish remotely; an APK is required
+for a new native SDK, OS permission, component implementation or OS launcher icon.
+There is no downloaded executable code, script engine or WebView.
 
-## What can change remotely
+## Remote capabilities
 
-| Page | Supported presentation |
-| --- | --- |
-| Home | Section order/visibility, bilingual titles, spacing, notices and shortcuts |
-| Login | Brand/intro visibility, section order, Google/email/other choice order, bilingual introduction and email/phone headings, notices, spacing, alignment, outlined panels and accent |
-| Onboarding | Heading/form/notice placement, bilingual headings/descriptions for all four steps, notices, spacing, alignment, panels, progress/button accent |
-| Account | Native section order, section headings, optional footer, notices, spacing, panels and accent |
+- Login, email/phone entry, onboarding and account: section order, bilingual copy,
+  optional branding, horizontal text alignment, **vertical content alignment**,
+  spacing, padding, content width, logo width, card radius and panel appearance.
+  Login controls stay pinned at the top; centered content scrolls when the keyboard
+  or a smaller screen needs more space. Forms keep their native controllers.
+- Branding: immutable PNG/JPG/WebP logos and images, TTF/OTF fonts, splash animation
+  and duration. In-app logos can change without changing the Android launcher icon.
+- Theme: blue/indigo/teal palettes, light backgrounds, text scaling and reduced motion.
+  Operating-system text scaling remains effective. Semantic danger/warning colors
+  and provider identities remain native.
+- Navigation: reorder/relabel native tabs; home, reports and account stay available.
+  Staff review remains role-controlled. Optional feature pages also appear as home
+  and account links. Public pages can be browsed through guest access.
+- New feature pages: text, images, icons, buttons, cards, columns, rows, responsive
+  grids, dividers, spacers, notices, FAQs, native feeds, forms, calculators and metrics.
+  Eight insertion points extend existing home/login/onboarding/account screens.
+- Actions: open registered native destinations, another feature page, a public HTTPS
+  link or refresh configuration. Feeds use the existing news/reports/events/jobs
+  services; module switches and account access remain enforced.
+- Forms: up to eight typed fields, authenticated submission, server validation,
+  account ownership checks, idempotent request IDs, five submissions per user/hour
+  and private history. Profile completion and active-account checks apply. Answers
+  are not stored in public configuration or logged. Account deletion cascades to
+  submission records through the existing delayed deletion process.
+- Calculators: bounded numeric inputs and add/subtract/multiply/divide/min/max/power
+  expression trees. No eval, arbitrary functions or external requests.
 
-The server and app validate a maximum 32 KiB document. All native screen blocks
-occur exactly once. Only explicitly optional presentation blocks can be hidden.
-At least one main home section remains visible. English/Tamil titles are limited
-to 80 Unicode code points, descriptions to 240 and notice bodies to 600. Blank
-translations fall back to English, then to the app's native translation. Strings
-are displayed literally, without HTML/script interpretation.
+The exact registry and limits are in [runtime-capabilities.json](../tools/runtime-capabilities.json).
+This is a finite native component runtime: it can assemble new content, directories,
+FAQs, registration/feedback workflows and numeric tools, but cannot invent a native
+capability that has not been implemented in the app.
 
-Login methods, username/password fields, language/close controls, consent footer,
-OTP lengths (email 8 / SMS 6), callbacks, errors and verification remain native.
-Guest access stays compact and is present only where the app permits it. Changing
-visual onboarding order cannot skip/reorder the saved workflow, remove required
-fields or change validation. Profile identity and role badges use real account
-data. Account MFA, privacy, sign-out and deletion remain accessible with existing
-role checks, confirmations and the 14/30-day procedure. Remote configuration
-cannot grant roles, add providers, change endpoints, lower the minimum version,
-submit forms or request instant deletion.
+## Designer and publication
 
-## Designer, preview and publication
+A super admin with MFA opens **Account → Administration → UI runtime**. Screen
+controls edit layouts; **runtime** opens branding/theme controls, feature templates
+and the validated feature/navigation document. Templates start disabled. Preview
+native screens, feature pages and all onboarding steps before publishing. Previews
+cannot submit forms or invoke account actions.
 
-Super admins with a verified MFA session can open **Account → Administration →
-UI runtime**. Choose Home, Login, Onboarding or Account. Reorder sections, edit
-English/Tamil copy and change supported presentation tokens. Preview login entry
-or email/phone entry, and each of the four onboarding steps. Native page previews
-absorb account/action taps and disable form submission; surrounding pages still
-scroll. Preview does not require changing the actual user's onboarding state.
-
-All four pages publish as one atomic document/revision. Expected-revision checks
-prevent overwriting another publisher's changes. History stores complete
-documents; select an entry as a draft, preview, then publish a new revision to
-restore it. Drafts stay on the editor screen until published and are discarded
-when leaving it. A screen preview uses only that local draft.
-
-No existing account was promoted to super admin during setup. The owner can
-publish using an already authenticated Supabase CLI without changing app roles:
+All pages/settings publish atomically with revision checks and history. Restore a
+history entry as a draft, then publish a new revision. Turning off the runtime
+switch restores bundled native presentation; auth and minimum-version enforcement
+remain active. Drafts stay local to the editor until published. No account roles
+were promoted during setup; the owner CLI is available without app-role changes.
 
 ```powershell
-# Default channel 2: validate, no UI mutation:
-python tools/publish_ui_runtime.py --file design/ui-runtime/app.json --cli <supabase-executable>
+# Validate schema 3 (default channel):
+python tools/publish_ui_runtime.py --file design/ui-runtime/runtime3.json --cli <supabase-executable>
 # Publish using the exact active revision returned above:
-python tools/publish_ui_runtime.py --file design/ui-runtime/app.json --expected-revision 1 --publish --cli <supabase-executable>
-# Restore a schema-2 history entry as a NEW revision:
+python tools/publish_ui_runtime.py --file design/ui-runtime/runtime3.json --expected-revision 1 --publish --cli <supabase-executable>
+# Upload a public immutable image/font; use a workspace-relative file path:
+python tools/upload_runtime_asset.py assets/brand/logo.png --metadata-out build/logo-metadata.json --cli <supabase-executable>
+# Add that metadata under runtime.assets and reference its ID in branding.logo/font.
+# Roll back by publishing an earlier document as a new revision:
 python tools/publish_ui_runtime.py --restore-revision 1 --expected-revision 2 --publish --cli <supabase-executable>
-# Legacy build-15 home-only channel, explicitly selected:
-python tools/publish_ui_runtime.py --channel 1 --file design/ui-runtime/home.json --cli <supabase-executable>
 ```
 
+Channel 1 remains selectable with `--channel 1`; channel 2 with `--channel 2`.
 The tool is pinned to the original Singapore project `sknasxzvajxjincdhhub`.
-Only the active presentation document is public. History requires super-admin
-MFA; public clients cannot write either table. Owner CLI publications retain
-history without impersonating an app user. In-app publication also writes the
-normal admin audit log. Keep secrets and personal data out of all UI documents.
+The Storage uploader uses CLI authentication without reading API keys. Public
+assets belong in `ui-runtime-assets`; never upload private documents or secrets.
+Public configuration must not contain personal data, including staff-only pages:
+page audience controls presentation; private form answers use separate RLS storage.
 
-## Compatibility and recovery
+## Lightweight delivery and recovery
 
-Schema 2 uses independent `ui_runtime_config_v2` / `ui_runtime_history_v2` tables
-and `publish_ui_runtime_v2`. The original schema-1 tables, history, validator and
-RPC remain available for build 15. Migration seeds schema 2 from the **current
-live home layout**, adding native screen defaults, without resetting the design.
-The owner CLI defaults to channel 2; `--channel 1` explicitly selects the old one.
+Config is capped at 64 KiB, six pages, 180 components, five nesting levels and
+three columns per row/grid. Unchanged foreground checks fetch small revision
+metadata rather than the full document. Module switches refresh alongside it.
+Polling stops in the background; foreground checks are at most every five minutes,
+with Home pull-to-refresh forcing a check. Cached native UI renders immediately.
 
-Build 16 reads channel 2, with compatible home-channel fallback if unavailable.
-It loads `ui_runtime_v2` cached settings, migrating `ui_runtime_v1` if necessary.
-Schema 2 takes precedence even when its independent revision number is lower
-than the old channel's. Once schema 2 is active, a legacy response cannot replace
-it. Unsupported schema/build, malformed data, timeout or offline state retains
-the last valid document; a new offline installation uses bundled native defaults.
+Assets use SHA-256 filenames and byte verification, two concurrent downloads, a
+1 MiB image / 2 MiB font limit and an 8 MiB encoded asset budget. Android retains a
+bounded disk cache; web can reuse immutable HTTP caching. Image dimensions are
+bounded before rendering. At most three remote font families register per launch;
+restart the app to use another family after reaching that budget. Failure keeps
+bundled imagery/Inter. No new heavyweight dependency was introduced: crypto and
+path_provider were already present transitively.
 
-Configuration refreshes on launch and at most every five minutes in the
-foreground. Home pull-to-refresh checks immediately. Account pull-to-refresh
-refreshes account data. Valid new presentation data updates mounted pages,
-including navigator routes, while keyed sections and existing controllers keep
-entered credentials, identifiers and onboarding input. Auth sessions stay active.
-Background polling stops while the app is not foregrounded.
+Schema 3 uses independent config/history tables; build-15/16 channels are intact.
+Unsupported or invalid data keeps the last valid configuration. New installations
+without usable cache use bundled defaults. Credentials, providers, required
+onboarding, OTP lengths (email 8 / SMS 6), MFA, sign-out, deletion confirmations and
+14/30-day retention stay native. Runtime configuration cannot lower `app_config`
+minimum versions or redirect authentication endpoints.
 
-Minimum APK version is separately managed in `app_config`. No scripts, downloaded
-Dart, WebView, arbitrary URL, SQL, credential or permission configuration is part
-of the runtime. New schemas should use a compatible new channel.
-
-Validation: `flutter analyze`, `flutter test`, owner-tool unit tests and the
-owner-only `test/ui_runtime_screens_database_test.sql`. The SQL test rolls back
-all fixture writes, including its temporary role grant.
+Validation includes Flutter tests, owner-tool tests, and the **read-only**
+`test/runtime_platform_database_test.sql`. Production validation does not insert
+synthetic submissions, publish test pages or change profile/role records.

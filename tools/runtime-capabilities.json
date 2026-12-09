@@ -1,0 +1,76 @@
+{
+  "runtime": 3,
+  "minimum_build": 17,
+  "components": [
+    "text",
+    "image",
+    "icon",
+    "button",
+    "card",
+    "column",
+    "row",
+    "grid",
+    "divider",
+    "spacer",
+    "notice",
+    "accordion",
+    "collection",
+    "form",
+    "calculator",
+    "metric"
+  ],
+  "actions": [
+    "native",
+    "page",
+    "external_https",
+    "refresh"
+  ],
+  "native_destinations": [
+    "home",
+    "news",
+    "weather",
+    "reports",
+    "events",
+    "jobs",
+    "account",
+    "support",
+    "notifications",
+    "report",
+    "signin",
+    "features"
+  ],
+  "branding": [
+    "managed_logo",
+    "managed_font",
+    "splash_mode",
+    "splash_duration"
+  ],
+  "layout": [
+    "vertical_alignment",
+    "horizontal_text_alignment",
+    "section_order",
+    "optional_visibility",
+    "gap",
+    "padding",
+    "width",
+    "logo_width",
+    "radius"
+  ],
+  "limits": {
+    "document_bytes": 65536,
+    "pages": 6,
+    "nodes": 180,
+    "tree_depth": 5,
+    "asset_bytes": 8388608,
+    "parallel_asset_downloads": 2,
+    "form_fields": 8,
+    "submissions_per_user_hour": 5
+  },
+  "requires_apk": [
+    "new_native_permissions",
+    "new_native_sdk",
+    "new_component_implementation",
+    "arbitrary_code",
+    "OS_launcher_icon_or_install_splash"
+  ]
+}
