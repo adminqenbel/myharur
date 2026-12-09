@@ -1,0 +1,36 @@
+{
+  "schema": 1,
+  "density": "comfortable",
+  "blocks": [
+    {
+      "id": "weather",
+      "type": "weather",
+      "visible": true
+    },
+    {
+      "id": "reports",
+      "type": "reports",
+      "visible": true
+    },
+    {
+      "id": "sponsored",
+      "type": "sponsored",
+      "visible": true
+    },
+    {
+      "id": "events",
+      "type": "events",
+      "visible": true
+    },
+    {
+      "id": "jobs",
+      "type": "jobs",
+      "visible": true
+    },
+    {
+      "id": "news",
+      "type": "news",
+      "visible": true
+    }
+  ]
+}

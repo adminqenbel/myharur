@@ -7,6 +7,7 @@ import '../../core/theme/app_theme.dart';
 import '../../core/widgets/ui.dart';
 import 'ads_admin_page.dart';
 import 'feature_flags_page.dart';
+import 'ui_runtime_page.dart';
 import 'locked_logins_page.dart';
 import 'moderation_tools_pages.dart';
 
@@ -145,6 +146,14 @@ class _AdminPanelPageState extends State<AdminPanelPage> {
                     subtitle: t.featureFlagsSub,
                     chevron: true,
                     onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const FeatureFlagsPage())),
+                  ),
+                  GroupedRow(
+                    icon: Icons.dashboard_customize_rounded,
+                    iconColor: AppColors.primary,
+                    title: LocaleController.instance.isTamil ? 'திரை அமைப்பு' : 'UI runtime',
+                    subtitle: LocaleController.instance.isTamil ? 'முன்னோட்டம், வெளியீடு, மீட்டமைப்பு' : 'Design, preview, publish and restore home layouts',
+                    chevron: true,
+                    onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const UiRuntimePage())),
                   ),
                   GroupedRow(
                     icon: Icons.campaign_rounded,

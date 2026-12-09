@@ -11,6 +11,7 @@ import 'core/services/feature_flag_service.dart';
 import 'core/services/push_service.dart';
 import 'core/services/supabase_config.dart';
 import 'core/services/weather_service.dart';
+import 'core/services/ui_runtime_service.dart';
 import 'core/theme/app_theme.dart';
 import 'core/widgets/ui.dart';
 import 'features/account/account_page.dart';
@@ -50,11 +51,12 @@ Future<void> main() async {
 
     await Future.wait([LocaleController.instance.load(), warmBrandLogo()]);
     await SupabaseConfig.initialize();
+    await UiRuntimeService.instance.initialize();
     AuthService.init();
     unawaited(FeatureFlagService.loadFlags()); // fail-safe defaults; don't delay first paint
     unawaited(WeatherService.fetch(WeatherLocation.harur)); // warm the cache during the splash
 
-    runApp(const AppRoot());
+    runApp(const UiRuntimeHost(child: AppRoot()));
   }, (error, stack) => AppErrors.handle(error, stack));
 }
 

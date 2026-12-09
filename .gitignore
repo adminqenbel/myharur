@@ -48,3 +48,7 @@ deploy/aws/volumes/
 # Generated release checksums and metadata
 /release-manifest.json
 /SHA256SUMS
+
+# Python developer tools and their regression tests
+__pycache__/
+*.pyc

@@ -62,6 +62,9 @@ jobs:
       - name: Test Edge Function input and delivery handling
         run: node --test test/edge_security_test.mjs
 
+      - name: Test owner UI publisher
+        run: python -m unittest discover -s test -p ui_runtime_owner_test.py
+
       - name: Prepare signing (required for publication)
         # Add these repo secrets once you have an upload keystore (see docs/RELEASE.md):
         #   ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD,

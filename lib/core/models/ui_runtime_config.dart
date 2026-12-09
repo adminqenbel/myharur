@@ -1,0 +1,214 @@
+import 'dart:convert';
+
+/// Versioned, declarative UI only. No scripts, URLs, queries or permissions.
+class UiRuntimeConfig {
+  static const schemaVersion = 1;
+  static const minimumBuild = 15;
+  static const maxBytes = 32768;
+  static const blockTypes = {
+    'weather',
+    'reports',
+    'sponsored',
+    'events',
+    'jobs',
+    'news',
+    'notice',
+    'shortcuts',
+  };
+  static const actions = {'home', 'news', 'weather', 'reports', 'account'};
+  final bool compact;
+  final List<UiBlock> blocks;
+
+  UiRuntimeConfig({this.compact = false, required List<UiBlock> blocks})
+      : blocks = List.unmodifiable(blocks);
+
+  static UiRuntimeConfig get defaults => UiRuntimeConfig(blocks: [
+        for (final type in [
+          'weather',
+          'reports',
+          'sponsored',
+          'events',
+          'jobs',
+          'news'
+        ])
+          UiBlock(id: type, type: type),
+      ]);
+
+  factory UiRuntimeConfig.parse(Object? value) {
+    if (utf8.encode(jsonEncode(value)).length > maxBytes ||
+        value is! Map<String, dynamic>) {
+      throw const FormatException('UI document is invalid or too large');
+    }
+    _keys(value, {'schema', 'density', 'blocks'});
+    if (value['schema'] != schemaVersion ||
+        !['comfortable', 'compact'].contains(value['density'])) {
+      throw const FormatException('Unsupported UI schema or density');
+    }
+    final raw = value['blocks'];
+    if (raw is! List || raw.isEmpty || raw.length > 12) {
+      throw const FormatException('Use between 1 and 12 blocks');
+    }
+    final blocks = raw.map(UiBlock.parse).toList();
+    final ids = <String>{};
+    final nativeTypes = <String>{};
+    for (final block in blocks) {
+      if (!ids.add(block.id) ||
+          (!['notice', 'shortcuts'].contains(block.type) &&
+              !nativeTypes.add(block.type))) {
+        throw const FormatException('Duplicate block');
+      }
+    }
+    if (!blocks.any(
+        (b) => b.visible && ['weather', 'reports', 'news'].contains(b.type))) {
+      throw const FormatException(
+          'Keep at least one main content section visible');
+    }
+    return UiRuntimeConfig(
+        compact: value['density'] == 'compact', blocks: blocks);
+  }
+
+  Map<String, dynamic> toJson() => {
+        'schema': schemaVersion,
+        'density': compact ? 'compact' : 'comfortable',
+        'blocks': blocks.map((b) => b.toJson()).toList(),
+      };
+
+  static void _keys(Map<String, dynamic> map, Set<String> allowed) {
+    if (map.keys.any((key) => !allowed.contains(key))) {
+      throw const FormatException('Unsupported UI property');
+    }
+  }
+}
+
+class UiBlock {
+  final String id;
+  final String type;
+  final bool visible;
+  final Map<String, String> title;
+  final Map<String, String> body;
+  final String tone;
+  final String? action;
+  final List<String> shortcuts;
+
+  UiBlock(
+      {required this.id,
+      required this.type,
+      this.visible = true,
+      Map<String, String> title = const {},
+      Map<String, String> body = const {},
+      this.tone = 'info',
+      this.action,
+      List<String> shortcuts = const []})
+      : title = Map.unmodifiable(title),
+        body = Map.unmodifiable(body),
+        shortcuts = List.unmodifiable(shortcuts);
+
+  factory UiBlock.parse(Object? value) {
+    if (value is! Map<String, dynamic>) {
+      throw const FormatException('Invalid block');
+    }
+    UiRuntimeConfig._keys(value, {
+      'id',
+      'type',
+      'visible',
+      'title',
+      'body',
+      'tone',
+      'action',
+      'shortcuts'
+    });
+    final id = value['id'];
+    final type = value['type'];
+    if (id is! String ||
+        !RegExp(r'^[a-z][a-z0-9_]{0,39}$').hasMatch(id) ||
+        !UiRuntimeConfig.blockTypes.contains(type) ||
+        value['visible'] is! bool) {
+      throw const FormatException('Invalid block identity or visibility');
+    }
+    final title = _text(value['title'] ?? <String, dynamic>{}, 80);
+    final body = _text(value['body'] ?? <String, dynamic>{}, 600);
+    final tone = value['tone'] ?? 'info';
+    final action = value['action'];
+    final shortcuts = value['shortcuts'] ?? <dynamic>[];
+    if (!['info', 'success', 'warning'].contains(tone) ||
+        (action != null && !UiRuntimeConfig.actions.contains(action)) ||
+        shortcuts is! List ||
+        shortcuts.length > 5 ||
+        shortcuts.any((v) => !UiRuntimeConfig.actions.contains(v)) ||
+        shortcuts.toSet().length != shortcuts.length) {
+      throw const FormatException('Unsupported action or appearance');
+    }
+    if (type == 'notice' && (title['en']?.trim().isEmpty ?? true)) {
+      throw const FormatException('Announcements need an English title');
+    }
+    if (type == 'shortcuts' && shortcuts.isEmpty) {
+      throw const FormatException('Choose at least one shortcut');
+    }
+    return UiBlock(
+        id: id,
+        type: type as String,
+        visible: value['visible'],
+        title: title,
+        body: body,
+        tone: tone as String,
+        action: action as String?,
+        shortcuts: shortcuts.cast<String>());
+  }
+
+  static Map<String, String> _text(Object? value, int limit) {
+    if (value is! Map<String, dynamic> ||
+        value.keys.any((k) => !['en', 'ta'].contains(k)) ||
+        value.values.any((v) =>
+            v is! String ||
+            v.runes.length > limit ||
+            RegExp(r'[\x00-\x08\x0B\x0C\x0E-\x1F]').hasMatch(v))) {
+      throw const FormatException(
+          'Use English/Tamil text within the length limit');
+    }
+    return value.cast<String, String>();
+  }
+
+  String localized(
+          Map<String, String> text, String language, String fallback) =>
+      text[language]?.trim().isNotEmpty == true
+          ? text[language]!
+          : (text['en']?.trim().isNotEmpty == true ? text['en']! : fallback);
+
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'type': type,
+        'visible': visible,
+        if (title.isNotEmpty) 'title': title,
+        if (body.isNotEmpty) 'body': body,
+        if (type == 'notice') 'tone': tone,
+        if (action != null) 'action': action,
+        if (shortcuts.isNotEmpty) 'shortcuts': shortcuts,
+      };
+}
+
+class UiRuntimeSnapshot {
+  final int revision;
+  final int minBuild;
+  final UiRuntimeConfig config;
+  const UiRuntimeSnapshot(this.revision, this.minBuild, this.config);
+
+  factory UiRuntimeSnapshot.parse(Map<String, dynamic> row, int build) {
+    final revision = row['revision'];
+    final minBuild = row['min_build'];
+    if (revision is! int ||
+        revision < 1 ||
+        minBuild is! int ||
+        minBuild < UiRuntimeConfig.minimumBuild ||
+        minBuild > build) {
+      throw const FormatException('Incompatible UI release');
+    }
+    return UiRuntimeSnapshot(
+        revision, minBuild, UiRuntimeConfig.parse(row['document']));
+  }
+
+  Map<String, dynamic> toJson() => {
+        'revision': revision,
+        'min_build': minBuild,
+        'document': config.toJson(),
+      };
+}
