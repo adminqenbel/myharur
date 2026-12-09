@@ -170,7 +170,7 @@ class _HomePageState extends State<HomePage> {
             child: Rail(
               title: t.railEvents,
               height: 168,
-              onSeeAll: () => TownShell.goTo(context, AppTab.reports),
+              onSeeAll: () => TownShell.goTo(context, AppTab.reports, reportKind: 'event'),
               emptyIcon: Icons.event_rounded,
               emptyText: t.eventsEmptyTitle,
               children: [
@@ -185,7 +185,7 @@ class _HomePageState extends State<HomePage> {
             child: Rail(
               title: t.railJobs,
               height: 168,
-              onSeeAll: () => TownShell.goTo(context, AppTab.reports),
+              onSeeAll: () => TownShell.goTo(context, AppTab.reports, reportKind: 'job'),
               emptyIcon: Icons.work_outline_rounded,
               emptyText: t.jobsEmptyTitle,
               children: [

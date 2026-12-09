@@ -1,3 +1,4 @@
+import '../brand/logo_outline.dart';
 import 'package:flutter/cupertino.dart' show CupertinoActivityIndicator, CupertinoSliverRefreshControl;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -908,7 +909,7 @@ class _FadeOnChangeState extends State<FadeOnChange> with SingleTickerProviderSt
 /// The MyHarur logo (assets/brand/logo.png, tight-cropped, transparent background).
 class BrandLogo extends StatelessWidget {
   static const asset = 'assets/brand/logo.png';
-  static const aspect = 900 / 605; // width / height of the asset
+  static const aspect = kLogoOutlineAspect;
 
   final double width;
   const BrandLogo({super.key, this.width = 160});

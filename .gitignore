@@ -40,3 +40,11 @@ android/.kotlin/
 # never committed. If you find an APK tracked in git despite this rule, `git rm` it.
 *.apk
 *.aab
+
+# Self-hosted stack (deploy/aws): generated secrets and runtime data
+deploy/aws/functions.env
+deploy/aws/volumes/
+
+# Generated release checksums and metadata
+/release-manifest.json
+/SHA256SUMS

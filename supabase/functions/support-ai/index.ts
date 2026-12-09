@@ -47,9 +47,10 @@ const SYSTEM_PROMPT = `You are the help assistant inside MyHarur, a community ap
 What the app does:
 - Home shows weather, the latest reports and news. News has Headlines (collected from local publishers) and Community (news that residents submit).
 - Reports are for road, electricity, water and government issues. Anyone signed in can submit one, with up to 3 photos and an optional place (map pin, typed address or current location). Every post is checked automatically and then reviewed by a moderator or admin before it appears. A post nobody reviews expires after 24 hours. Residents can submit 5 reports or 3 news posts an hour.
+- Jobs and Events appear inside Reports when those modules are enabled. Jobs show an employer, contact and closing date. Events show a venue and start time. Both require moderation before appearing.
 - People can delete their own posts (Account > My posts), report another post, or hide an author (Account > Blocked authors).
-- Sign in with Google. After signing in you can add a password in Account so you can also sign in with your @username and password. Five wrong passwords in a row pause password sign-in for 24 hours (Google sign-in still works).
-- Account: profile details are optional, the address is optional, Switch account lets you keep up to 3 accounts on the phone, staff use an authenticator app for two-factor sign-in, and Delete account removes your data.
+- Sign in with Google or a code sent to your email or Indian mobile number. Guests can browse public headlines and weather without signing in. After signing in you can add a password in Account so you can also sign in with your @username and password. Five wrong passwords in a row pause password sign-in for 24 hours (Google sign-in still works).
+- Account: profile details are optional, the address is optional, Switch account lets you keep up to 3 accounts on the phone, staff use an authenticator app for two-factor sign-in, and Delete account schedules removal after 14 or 30 days. Return to the same setting to view or cancel the request before its deadline. Published posts stay visible with the account identity removed.
 - "Report a bug" in Account sends a note to the developers.
 - Support e-mails: adminqenbel@gmail.com and connectwithhemapriyan@gmail.com.
 - Emergencies: call 112 (all emergencies), 100 (police), 101 (fire), 108 (ambulance). The app is not an emergency service.
@@ -131,7 +132,28 @@ Deno.serve(async (req) => {
 
   let body: { message?: unknown; lang?: unknown; history?: unknown; selftest?: unknown };
   try {
-    body = await req.json();
+    if (!req.body) return json(400, { error: 'bad_request' });
+    const reader = req.body.getReader();
+    const decoder = new TextDecoder();
+    let bytes = 0;
+    let raw = '';
+    try {
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        bytes += value.length;
+        if (bytes > 8192) {
+          await reader.cancel();
+          return json(413, { error: 'too_large' });
+        }
+        raw += decoder.decode(value, { stream: true });
+      }
+      raw += decoder.decode();
+    } finally {
+      reader.releaseLock();
+    }
+    body = JSON.parse(raw);
+    if (!body || typeof body !== 'object' || Array.isArray(body)) return json(400, { error: 'bad_request' });
   } catch {
     return json(400, { error: 'bad_request' });
   }

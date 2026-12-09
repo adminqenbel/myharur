@@ -54,11 +54,20 @@ jobs:
       - name: Run Widget & Unit Tests
         run: flutter test
 
-      - name: Prepare release signing (optional)
+      - name: Set up Node for Edge Function regression tests
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+
+      - name: Test Edge Function input and delivery handling
+        run: node --test test/edge_security_test.mjs
+
+      - name: Prepare signing (required for publication)
         # Add these repo secrets once you have an upload keystore (see docs/RELEASE.md):
         #   ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD,
         #   ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD
-        # Without them the build is signed with the debug key (fine for testing, rejected by Google Play).
+        # Main releases must retain the published signing identity. PR previews
+        # may use a debug signer, but are never published as a GitHub release.
         env:
           KS_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
           KS_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
@@ -66,35 +75,72 @@ jobs:
           KEY_PASS: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
           if [ -n "$KS_B64" ]; then
+            if [ -z "$KS_PASS" ] || [ -z "$KEY_ALIAS" ] || [ -z "$KEY_PASS" ]; then
+              echo "::error::Release signing configuration is incomplete."
+              exit 1
+            fi
+            umask 077
             echo "$KS_B64" | base64 -d > android/upload-keystore.jks
             {
-              echo "storeFile=../upload-keystore.jks"
+              echo "storeFile=upload-keystore.jks"
               echo "storePassword=$KS_PASS"
               echo "keyAlias=$KEY_ALIAS"
               echo "keyPassword=$KEY_PASS"
             } > android/key.properties
             echo "SIGNED=true" >> "$GITHUB_ENV"
+          elif [ "$GITHUB_REF" = "refs/heads/main" ]; then
+            echo "::error::Publication blocked: permanent signing key secrets are missing. Never generate a new release key."
+            exit 1
           else
-            echo "::warning::No signing secrets set - release build will be debug-signed."
+            echo "::notice::Unpublished preview build uses the debug signer."
           fi
 
-      - name: Build Android APK + App Bundle (Release)
-        # SUPABASE_URL / SUPABASE_PUBLISHABLE_KEY are optional overrides: the app has the
-        # production values built in. Set them as repo secrets only to point a build at
-        # a different Supabase project.
+      - name: Configure Firebase Android app
+        env:
+          FIREBASE_ANDROID_CONFIG: ${{ secrets.FIREBASE_ANDROID_CONFIG }}
+        run: |
+          if [ -n "$FIREBASE_ANDROID_CONFIG" ]; then
+            python - <<'PY'
+          import json
+          import os
+          from pathlib import Path
+          config = json.loads(os.environ["FIREBASE_ANDROID_CONFIG"])
+          packages = [client["client_info"].get("android_client_info", {}).get("package_name")
+                      for client in config.get("client", [])]
+          if "com.myharur.app" not in packages:
+              raise SystemExit("Firebase configuration does not contain com.myharur.app")
+          Path("android/app/google-services.json").write_text(json.dumps(config))
+          PY
+          fi
+
+      - name: Build Android APKs and App Bundle
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_PUBLISHABLE_KEY: ${{ secrets.SUPABASE_PUBLISHABLE_KEY }}
         run: |
-          DEFINES=""
-          [ -n "$SUPABASE_URL" ] && DEFINES="$DEFINES --dart-define=SUPABASE_URL=$SUPABASE_URL"
-          [ -n "$SUPABASE_PUBLISHABLE_KEY" ] && DEFINES="$DEFINES --dart-define=SUPABASE_PUBLISHABLE_KEY=$SUPABASE_PUBLISHABLE_KEY"
-          # Obfuscated release: class and function names are scrambled in the shipped code. Keep build/symbols
-          # (uploaded below) to decode crash stack traces later.
-          flutter build apk --release --obfuscate --split-debug-info=build/symbols $DEFINES
+          DEFINES=()
+          if [ -n "$SUPABASE_URL" ]; then DEFINES+=("--dart-define=SUPABASE_URL=$SUPABASE_URL"); fi
+          if [ -n "$SUPABASE_PUBLISHABLE_KEY" ]; then DEFINES+=("--dart-define=SUPABASE_PUBLISHABLE_KEY=$SUPABASE_PUBLISHABLE_KEY"); fi
+          flutter build apk --release --obfuscate --split-debug-info=build/symbols/universal "${DEFINES[@]}"
           cp build/app/outputs/flutter-apk/app-release.apk ./myharur.apk
+          # A build per target keeps the same version code as the universal APK.
+          for TARGET in android-arm:armeabi-v7a android-arm64:arm64-v8a android-x64:x86_64; do
+            PLATFORM="${TARGET%%:*}"
+            ABI="${TARGET#*:}"
+            flutter build apk --release --target-platform="$PLATFORM" --obfuscate --split-debug-info="build/symbols/$ABI" "${DEFINES[@]}"
+            cp build/app/outputs/flutter-apk/app-release.apk "build/app/outputs/flutter-apk/app-$ABI-release.apk"
+          done
+          cp ./myharur.apk build/app/outputs/flutter-apk/app-release.apk
           if [ "$SIGNED" = "true" ]; then
-            flutter build appbundle --release --obfuscate --split-debug-info=build/symbols $DEFINES
+            flutter build appbundle --release --obfuscate --split-debug-info=build/symbols/bundle "${DEFINES[@]}"
+          fi
+
+      - name: Create release manifest and checksums
+        run: |
+          if [ "$GITHUB_REF" = "refs/heads/main" ]; then
+            python tools/release_manifest.py
+          else
+            python tools/release_manifest.py --preview
           fi
 
       - name: Upload Android APK Artifact
@@ -102,7 +148,9 @@ jobs:
         with:
           name: myharur-android-apk-${{ github.sha }}
           path: |
-            build/app/outputs/flutter-apk/app-release.apk
+            build/app/outputs/flutter-apk/*.apk
+            release-manifest.json
+            SHA256SUMS
             build/app/outputs/bundle/release/app-release.aab
             ./myharur.apk
           if-no-files-found: warn
@@ -131,19 +179,40 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ steps.version.outputs.version }}-${{ github.run_number }}
-          name: "MyHarur ${{ steps.version.outputs.version }} (build ${{ github.run_number }})"
-          make_latest: true
+          name: "MyHarur ${{ steps.version.outputs.version }}"
+          draft: true
+          make_latest: false
           generate_release_notes: true
           body: |
             Automated production build from commit `${{ github.sha }}`.
 
+            ### One-time installation change for old GitHub builds
+            Old GitHub releases used a signing key that was not retained. Those installations need a one-time uninstall and reinstall. **Do not delete your MyHarur account.** Save any unsent drafts first, then install the new APK and sign in with the same Google account, email or verified phone.
+
+            Your existing MyHarur account, profile and server-saved posts remain in the original database. Uninstalling removes local login sessions and preferences; unsent drafts are not guaranteed to survive. Builds already installed through USB with the current local key can update directly without uninstalling.
+
+            Future releases reuse the permanent signing key and install as normal updates. [Installation and account-data details](https://github.com/adminqenbel/myharur/blob/main/docs/UPDATING.md).
+
             ### 📱 Download Android App
             - **Universal APK:** [myharur.apk](https://github.com/adminqenbel/myharur/releases/latest/download/myharur.apk)
+            - **Smaller APK for most current phones:** [arm64-v8a](https://github.com/adminqenbel/myharur/releases/latest/download/app-arm64-v8a-release.apk)
+            - **Older ARM devices:** [armeabi-v7a](https://github.com/adminqenbel/myharur/releases/latest/download/app-armeabi-v7a-release.apk)
+            - **x86_64 devices:** [x86_64](https://github.com/adminqenbel/myharur/releases/latest/download/app-x86_64-release.apk)
+            - **Checksums and build details:** SHA256SUMS and release-manifest.json
             - **Alternative Build:** [app-release.apk](https://github.com/adminqenbel/myharur/releases/latest/download/app-release.apk)
-            - **Supported Android Versions:** Android 6.0 (Marshmallow) and higher
+            - **Supported Android Versions:** Android 7.0 (Nougat) and higher
           files: |
             ./myharur.apk
-            build/app/outputs/flutter-apk/app-release.apk
+            build/app/outputs/flutter-apk/*.apk
+            release-manifest.json
+            SHA256SUMS
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Publish the complete verified release
+        if: github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RELEASE_TAG: ${{ steps.version.outputs.version }}-${{ github.run_number }}
+        run: gh release edit "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --draft=false --latest
 

@@ -1,5 +1,22 @@
 # E-mail / phone sign-in via Brevo
 
+## SMTP2GO email transport
+
+The original MyHarur project issues **eight-digit email codes** and six-digit
+SMS codes. Email entry, paste/autofill and translated labels use the matching
+eight-digit limit. The hosted email OTP setting remains unchanged.
+
+The email hook also supports SMTP2GO. Set `SMTP2GO_API_KEY`,
+`SMTP2GO_SENDER_EMAIL` and optionally `SMTP2GO_SENDER_NAME` in the Singapore
+project's Edge Function secrets. Verify that sender in SMTP2GO first. Deploy the
+updated `send-email-hook`, then set `OTP_EMAIL_PROVIDER=smtp2go` to activate it.
+The default value for `OTP_EMAIL_PROVIDER` is `brevo`.
+
+The signed hook, Supabase OTP verification and database rate limits apply to
+both email transports. A rejected recipient in an HTTP 200 SMTP2GO response is
+treated as a delivery failure. Configure forwarding aliases with the domain's
+incoming mail provider separately.
+
 Google sign-in stays primary. This adds two more ways in: a 6-digit code sent to an e-mail
 address, or to a phone number, delivered through Brevo's free transactional e-mail/SMS APIs.
 Everything on the code side is already built and tested; the steps below are the ones only you
@@ -67,7 +84,7 @@ user, and are protected instead by the Standard Webhooks signature set up in the
 **Authentication > Hooks** (sometimes called "Auth Hooks" or under "Extensibility"):
 
 1. **Send Email hook** — enable it, type **HTTPS**, point it at
-   `https://qpuvhhvzygdbvlichbqs.supabase.co/functions/v1/send-email-hook`. The dashboard shows a
+   `https://sknasxzvajxjincdhhub.supabase.co/functions/v1/send-email-hook`. The dashboard shows a
    signing secret starting `v1,whsec_...` — copy the whole thing and run:
    ```bash
    supabase secrets set SEND_EMAIL_HOOK_SECRET="v1,whsec_...."

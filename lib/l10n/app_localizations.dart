@@ -1142,6 +1142,12 @@ abstract class AppLocalizations {
   /// **'Sign out of MyHarur?'**
   String get signOutConfirm;
 
+  /// No description provided for @browseAsGuest.
+  ///
+  /// In en, this message translates to:
+  /// **'Browse as guest'**
+  String get browseAsGuest;
+
   /// No description provided for @deleteAccount.
   ///
   /// In en, this message translates to:
@@ -1151,14 +1157,44 @@ abstract class AppLocalizations {
   /// No description provided for @deleteTitle.
   ///
   /// In en, this message translates to:
-  /// **'Delete your account?'**
+  /// **'Request account deletion'**
   String get deleteTitle;
 
   /// No description provided for @deleteBody.
   ///
   /// In en, this message translates to:
-  /// **'This permanently deletes your login and profile. Reports that are already live stay visible but are no longer linked to you. This can\'t be undone.'**
+  /// **'Choose a waiting period. You can cancel here before it ends. After that, your login and profile are removed and published reports are unlinked.'**
   String get deleteBody;
+
+  /// No description provided for @deleteAfterDays.
+  ///
+  /// In en, this message translates to:
+  /// **'After {days} days'**
+  String deleteAfterDays(int days);
+
+  /// No description provided for @deletionScheduled.
+  ///
+  /// In en, this message translates to:
+  /// **'Deletion scheduled for {date}'**
+  String deletionScheduled(String date);
+
+  /// No description provided for @keepAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep my account'**
+  String get keepAccount;
+
+  /// No description provided for @accountKept.
+  ///
+  /// In en, this message translates to:
+  /// **'Deletion cancelled.'**
+  String get accountKept;
+
+  /// No description provided for @deletionRequested.
+  ///
+  /// In en, this message translates to:
+  /// **'Request saved. Return here to view or cancel it.'**
+  String get deletionRequested;
 
   /// No description provided for @deleteFailed.
   ///
@@ -1613,7 +1649,7 @@ abstract class AppLocalizations {
   /// No description provided for @signInExplain.
   ///
   /// In en, this message translates to:
-  /// **'Sign in with Google, or with your username and password.'**
+  /// **'Sign in with Google or an email code.'**
   String get signInExplain;
 
   /// No description provided for @registerWelcome.
@@ -1625,7 +1661,7 @@ abstract class AppLocalizations {
   /// No description provided for @registerExplain.
   ///
   /// In en, this message translates to:
-  /// **'Registration uses Google, so there is no password to remember. You can add a username and password afterwards.'**
+  /// **'Use Google or an email code to get started. Set up your profile here in MyHarur.'**
   String get registerExplain;
 
   /// No description provided for @registerWithGoogle.
@@ -1739,14 +1775,14 @@ abstract class AppLocalizations {
   /// No description provided for @otpSubtitle.
   ///
   /// In en, this message translates to:
-  /// **'We sent a 6-digit code to {target}.'**
-  String otpSubtitle(String target);
+  /// **'Your {digits}-digit code was sent to {target}.'**
+  String otpSubtitle(String target, int digits);
 
   /// No description provided for @otpCodeField.
   ///
   /// In en, this message translates to:
-  /// **'6-digit code'**
-  String get otpCodeField;
+  /// **'{digits}-digit code'**
+  String otpCodeField(int digits);
 
   /// No description provided for @otpVerify.
   ///
@@ -2153,7 +2189,7 @@ abstract class AppLocalizations {
   /// No description provided for @yourControlBody.
   ///
   /// In en, this message translates to:
-  /// **'Edit or clear any detail in Account. Delete Account removes your profile and sign-in.'**
+  /// **'Edit or clear any detail in Account. Delete Account schedules removal after 14 or 30 days. You can cancel before the deadline.'**
   String get yourControlBody;
 
   /// No description provided for @servicesWeUse.
@@ -3667,6 +3703,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Thanks. Your job post was sent for review and will appear once approved.'**
   String get submittedJobMsg;
+
+  /// No description provided for @otherSignInMethods.
+  ///
+  /// In en, this message translates to:
+  /// **'Other sign-in methods'**
+  String get otherSignInMethods;
 }
 
 class _AppLocalizationsDelegate

@@ -37,6 +37,22 @@ android {
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode
         versionName = flutter.versionName
+
+        // Keep native plugin libraries aligned with the Flutter target. GitHub's
+        // smaller downloads are built one target at a time to retain one version code.
+        if (project.findProperty("split-per-abi") != "true") {
+            val platformAbis = mapOf(
+                "android-arm" to "armeabi-v7a",
+                "android-arm64" to "arm64-v8a",
+                "android-x64" to "x86_64",
+            )
+            val platforms = project.findProperty("target-platform")?.toString()
+                ?: "android-arm,android-arm64,android-x64"
+            ndk {
+                abiFilters.clear()
+                abiFilters.addAll(platforms.split(",").map { platformAbis.getValue(it) })
+            }
+        }
     }
 
     signingConfigs {

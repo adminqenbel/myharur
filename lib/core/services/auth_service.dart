@@ -111,6 +111,11 @@ class AuthService {
           AuthNotifier.instance.notify();
           return;
         }
+        if (!sameUser) {
+          _profile = UserProfile.guest;
+          mfa.value = MfaStatus.unknown;
+          AuthNotifier.instance.notify();
+        }
         await _fetchProfile(session.user.id);
         AuthNotifier.instance.notify();
       } else if (data.event == AuthChangeEvent.signedOut) {
@@ -136,7 +141,8 @@ class AuthService {
     try {
       return await client.auth.signInWithOAuth(
         OAuthProvider.google,
-        redirectTo: kIsWeb ? null : 'com.myharur.app://login-callback',
+        redirectTo: kIsWeb ? Uri.base.resolve('/app/').toString()
+            : 'com.myharur.app://login-callback',
         authScreenLaunchMode: LaunchMode.externalApplication,
       );
     } catch (e) {
@@ -322,13 +328,16 @@ class AuthService {
     return true;
   }
 
-  // ── E-mail / phone sign-in (Brevo-delivered one-time codes) ─────────────────
+  // ── E-mail / phone sign-in (signed delivery hooks) ─────────────────
   // Uses Supabase Auth's own OTP flow (it generates, hashes, expires and rate-limits the code
-  // itself); only the DELIVERY is swapped to Brevo, via Auth Hooks configured in the Supabase
+  // itself); signed hooks deliver email through SMTP2GO and SMS through Brevo in the Supabase
   // dashboard (see docs/BREVO.md). Works for both a brand-new resident (the account is created on
   // successful verification, same as today's Google sign-up) and someone signing back in.
 
   static final _emailPattern = RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$');
+  // Matches the original project's hosted Auth configuration.
+  static const emailOtpLength = 8;
+  static const phoneOtpLength = 6;
   /// India only for now (this is a Harur/Dharmapuri app; other countries would need their own SMS
   /// pricing/verification on the Brevo side before it made sense to open this up further).
   static final _e164Pattern = RegExp(r'^\+91[6-9]\d{9}$');
@@ -351,6 +360,7 @@ class AuthService {
   }
 
   static Future<OtpVerifyResult> verifyEmailOtp(String email, String code) async {
+    if (!RegExp(r'^\d{8}$').hasMatch(code.trim())) return OtpVerifyResult.invalidCode;
     final client = SupabaseConfig.client;
     if (client == null) return OtpVerifyResult.error;
     try {
@@ -388,6 +398,7 @@ class AuthService {
   }
 
   static Future<OtpVerifyResult> verifyPhoneOtp(String phone, String code) async {
+    if (!RegExp(r'^\d{6}$').hasMatch(code.trim())) return OtpVerifyResult.invalidCode;
     final client = SupabaseConfig.client;
     if (client == null) return OtpVerifyResult.error;
     try {
@@ -453,9 +464,11 @@ class AuthService {
       mfa.value = MfaStatus.unknown;
       return;
     }
+    final userId = client.auth.currentUser!.id;
     try {
       final aal = client.auth.mfa.getAuthenticatorAssuranceLevel();
       final factors = await client.auth.mfa.listFactors();
+      if (client.auth.currentUser?.id != userId) return;
       final hasVerified = factors.totp.isNotEmpty;
       if (!hasVerified) {
         mfa.value = MfaStatus.notEnrolled;
@@ -465,6 +478,9 @@ class AuthService {
         mfa.value = MfaStatus.needsChallenge;
       }
     } catch (e) {
+      if (client.auth.currentUser?.id == userId) {
+        mfa.value = MfaStatus.unavailable;
+      }
       secureLog('[AUTH] refreshMfa error: $e');
     }
   }
@@ -522,27 +538,18 @@ class AuthService {
 
   // ── Delete account (Google Play requirement) ────────────────────────────────
 
-  /// Permanently deletes the login, profile and roles via delete_my_account().
-  /// Alerts already published stay up but are no longer linked to the user.
-  static Future<bool> deleteAccount() async {
-    final client = SupabaseConfig.client;
-    if (client == null || client.auth.currentUser == null) return false;
-    try {
-      await client.rpc('delete_my_account');
-    } catch (e) {
-      secureLog('[AUTH] deleteAccount error: $e');
-      return false;
-    }
-    final gone = _profile.id;
-    _loggedIn = false;
-    _profile = UserProfile.guest;
-    try {
-      await client.auth.signOut(scope: SignOutScope.local);
-    } catch (_) {}
-    await AccountStore.remove(gone);
-    AuthNotifier.instance.notify();
-    return true;
+  static Future<DateTime?> deletionDeadline() async {
+    final value = await SupabaseConfig.client!.rpc('my_deletion_due_at');
+    return value == null ? null : DateTime.parse(value as String).toLocal();
   }
+
+  static Future<void> requestDeletion(int days) async {
+    await SupabaseConfig.client!
+        .rpc('request_account_deletion', params: {'p_days': days});
+  }
+
+  static Future<bool> cancelDeletion() async =>
+      await SupabaseConfig.client!.rpc('cancel_account_deletion') == true;
 
   // ── Profile ──────────────────────────────────────────────────────────────────
 
@@ -651,6 +658,7 @@ class AuthService {
       if (roles.isEmpty) roles = ['resident'];
     } catch (_) {}
 
+    if (client.auth.currentUser?.id != userId) return;
     _profile = UserProfile.fromJson(data, roles: roles);
     final rt = client.auth.currentSession?.refreshToken;
     if (rt != null && rt.isNotEmpty) {
@@ -701,7 +709,7 @@ enum OtpSendResult { ok, invalidInput, rateLimited, network, error }
 
 enum OtpVerifyResult { ok, invalidCode, network, error }
 
-enum MfaStatus { unknown, notEnrolled, needsChallenge, satisfied }
+enum MfaStatus { unknown, unavailable, notEnrolled, needsChallenge, satisfied }
 
 class MfaEnrollment {
   final String factorId;

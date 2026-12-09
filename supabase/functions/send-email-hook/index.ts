@@ -8,7 +8,7 @@
 // cap (internal_otp_take) runs first so a burst of requests cannot run up the Brevo bill.
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import { verifyAuthHook } from '../_shared/webhook.ts';
-import { sendBrevoEmail } from '../_shared/brevo.ts';
+import { sendOtpEmail } from '../_shared/email.ts';
 import { hashIdentifier } from '../_shared/otp_hash.ts';
 
 const err = (code: number, message: string) => new Response(JSON.stringify({ error: { http_code: code, message } }), { status: code });
@@ -20,6 +20,7 @@ Deno.serve(async (req) => {
   const secret = Deno.env.get('SEND_EMAIL_HOOK_SECRET');
   const rawBody = await req.text();
   if (!secret || !(await verifyAuthHook(req, rawBody, secret))) return err(401, 'invalid_signature');
+  const brand = 'MyHarur';
 
   let payload: { user?: { email?: string }; email_data?: { token?: string } };
   try {
@@ -48,12 +49,12 @@ Deno.serve(async (req) => {
 
   const html = `
     <div style="font-family:sans-serif;font-size:16px;color:#111">
-      <p>Your MyHarur sign-in code is:</p>
+      <p>Your ${brand} sign-in code is:</p>
       <p style="font-size:32px;font-weight:700;letter-spacing:4px">${token}</p>
-      <p style="color:#666">உங்கள் MyHarur குறியீடு: <b>${token}</b></p>
+      <p style="color:#666">உங்கள் ${brand} குறியீடு: <b>${token}</b></p>
       <p style="color:#999;font-size:13px">This code expires in a few minutes. If you did not request it, ignore this e-mail.</p>
     </div>`;
-  const ok = await sendBrevoEmail({ to: email, subject: `${token} is your MyHarur code`, html });
+  const ok = await sendOtpEmail({ to: email, subject: `${token} is your ${brand} code`, html });
   if (!ok) return err(502, 'send_failed');
 
   return new Response('{}', { status: 200, headers: { 'Content-Type': 'application/json' } });

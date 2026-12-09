@@ -1,0 +1,7 @@
+{
+  "package_id": "com.myharur.app",
+  "signer_sha256": "ba62a3f9f02bbe9c7541be0411bb6e19506363196958b1609e251655d2136620",
+  "reference_release": "permanent-key-adopted-2026-12-09",
+  "previous_signer_sha256": "98cfbf83d14fc1ae07c7a119a97c9710ebd2c39143d1539651a4f0a74aad8851",
+  "one_time_reinstall_for_previous_github_builds": true
+}

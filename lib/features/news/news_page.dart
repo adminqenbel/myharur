@@ -17,7 +17,8 @@ import '../reports/alert_widgets.dart';
 // the publisher; we only store the headline, source and link.
 // ==============================================================================
 class NewsPage extends StatefulWidget {
-  const NewsPage({super.key});
+  final bool headlinesOnly;
+  const NewsPage({super.key, this.headlinesOnly = false});
 
   @override
   State<NewsPage> createState() => _NewsPageState();
@@ -34,6 +35,7 @@ class _NewsPageState extends State<NewsPage> {
   List<Alert> _community = [];
   bool _loading = true;
   bool _error = false;
+  int _request = 0;
 
   @override
   void initState() {
@@ -44,8 +46,9 @@ class _NewsPageState extends State<NewsPage> {
   Future<void> _load() async {
     if (_tab == 1) return _loadCommunity();
     setState(() => _loading = _items.isEmpty);
+    final request = ++_request;
     final r = await NewsService.fetch(category: _category, region: _regions[_region]);
-    if (!mounted) return;
+    if (!mounted || request != _request) return;
     setState(() {
       if (r != null) _items = r;
       _loading = false;
@@ -55,8 +58,9 @@ class _NewsPageState extends State<NewsPage> {
 
   Future<void> _loadCommunity() async {
     setState(() => _loading = _community.isEmpty);
+    final request = ++_request;
     final r = await AlertsService.fetchFeedAlerts(kind: 'news', limit: 40);
-    if (!mounted) return;
+    if (!mounted || request != _request) return;
     setState(() {
       if (r != null) _community = r;
       _loading = false;
@@ -80,9 +84,12 @@ class _NewsPageState extends State<NewsPage> {
 
     return CustomScrollView(
       slivers: [
-        LargeTitleSliver(title: t.newsTitle, trailing: BarIconButton(icon: Icons.add_rounded, tooltip: t.shareNews, onTap: _share)),
+        LargeTitleSliver(title: t.newsTitle, trailing: widget.headlinesOnly
+                ? null
+                : BarIconButton(icon: Icons.add_rounded, tooltip: t.shareNews, onTap: _share)),
         refreshSliver(_load),
-        SliverToBoxAdapter(
+        if (!widget.headlinesOnly)
+          SliverToBoxAdapter(
           child: Padding(
             padding: const EdgeInsets.fromLTRB(AppSpacing.gutter, 4, AppSpacing.gutter, 12),
             child: SegmentedPill(

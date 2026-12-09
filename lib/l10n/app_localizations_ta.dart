@@ -573,14 +573,37 @@ class AppLocalizationsTa extends AppLocalizations {
   String get signOutConfirm => 'MyHarur-இலிருந்து வெளியேறவா?';
 
   @override
+  String get browseAsGuest => 'விருந்தினராகப் பார்க்கவும்';
+
+  @override
   String get deleteAccount => 'கணக்கை நீக்கு';
 
   @override
-  String get deleteTitle => 'உங்கள் கணக்கை நீக்கவா?';
+  String get deleteTitle => 'கணக்கை நீக்கக் கோரவும்';
 
   @override
   String get deleteBody =>
-      'இது உங்கள் உள்நுழைவையும் சுயவிவரத்தையும் நிரந்தரமாக நீக்கும். ஏற்கனவே வெளியான புகார்கள் தொடர்ந்து தெரியும், ஆனால் உங்களுடன் இணைக்கப்படாது. இதைத் திரும்பப் பெற முடியாது.';
+      'காத்திருப்புக் காலத்தைத் தேர்ந்தெடுக்கவும். காலம் முடிவதற்குள் இங்கே ரத்து செய்யலாம். அதன் பிறகு உங்கள் கணக்கும் சுயவிவரமும் நீக்கப்படும். வெளியிட்ட அறிக்கைகளில் உங்கள் அடையாளம் நீக்கப்படும்.';
+
+  @override
+  String deleteAfterDays(int days) {
+    return '$days நாட்களுக்குப் பிறகு';
+  }
+
+  @override
+  String deletionScheduled(String date) {
+    return 'நீக்கப்படும் தேதி $date';
+  }
+
+  @override
+  String get keepAccount => 'என் கணக்கை வைத்திரு';
+
+  @override
+  String get accountKept => 'நீக்கக் கோரிக்கை ரத்து செய்யப்பட்டது.';
+
+  @override
+  String get deletionRequested =>
+      'கோரிக்கை சேமிக்கப்பட்டது. இங்கே அதைப் பார்க்கலாம் அல்லது ரத்து செய்யலாம்.';
 
   @override
   String get deleteFailed =>
@@ -828,14 +851,14 @@ class AppLocalizationsTa extends AppLocalizations {
 
   @override
   String get signInExplain =>
-      'Google மூலம் அல்லது பயனர்பெயர், கடவுச்சொல் மூலம் உள்நுழையவும்.';
+      'Google அல்லது மின்னஞ்சல் குறியீடு மூலம் உள்நுழையவும்.';
 
   @override
   String get registerWelcome => 'உங்கள் கணக்கை உருவாக்குங்கள்';
 
   @override
   String get registerExplain =>
-      'பதிவு Google மூலம் நடக்கும், எனவே கடவுச்சொல்லை நினைவில் வைக்க வேண்டியதில்லை. பின்னர் பயனர்பெயர், கடவுச்சொல்லைச் சேர்க்கலாம்.';
+      'Google அல்லது மின்னஞ்சல் குறியீடு மூலம் தொடங்குங்கள். உங்கள் சுயவிவரத்தை MyHarur செயலியிலேயே அமைக்கலாம்.';
 
   @override
   String get registerWithGoogle => 'Google மூலம் பதிவு செய்';
@@ -898,12 +921,14 @@ class AppLocalizationsTa extends AppLocalizations {
   String get otpTitle => 'உங்கள் குறியீட்டை உள்ளிடவும்';
 
   @override
-  String otpSubtitle(String target) {
-    return '$target க்கு 6-இலக்க குறியீடு அனுப்பப்பட்டது.';
+  String otpSubtitle(String target, int digits) {
+    return '$target க்கு $digits-இலக்க குறியீடு அனுப்பப்பட்டது.';
   }
 
   @override
-  String get otpCodeField => '6-இலக்க குறியீடு';
+  String otpCodeField(int digits) {
+    return '$digits-இலக்க குறியீடு';
+  }
 
   @override
   String get otpVerify => 'சரிபார்த்து தொடரவும்';
@@ -1128,7 +1153,7 @@ class AppLocalizationsTa extends AppLocalizations {
 
   @override
   String get yourControlBody =>
-      'கணக்கு பக்கத்தில் எந்த விவரத்தையும் திருத்தலாம் அல்லது நீக்கலாம். \'கணக்கை நீக்கு\' உங்கள் சுயவிவரத்தையும் உள்நுழைவையும் நீக்கும்.';
+      'கணக்கில் எந்த விவரத்தையும் மாற்றலாம் அல்லது அகற்றலாம். கணக்கு நீக்கம் 14 அல்லது 30 நாட்களுக்குப் பிறகு நடைபெறும். காலக்கெடுவுக்கு முன் ரத்து செய்யலாம்.';
 
   @override
   String get servicesWeUse => 'நாங்கள் பயன்படுத்தும் சேவைகள்';
@@ -1950,4 +1975,7 @@ class AppLocalizationsTa extends AppLocalizations {
   @override
   String get submittedJobMsg =>
       'நன்றி. உங்கள் வேலைப் பதிவு மதிப்பாய்வுக்கு அனுப்பப்பட்டது; ஏற்கப்பட்டவுடன் தெரியும்.';
+
+  @override
+  String get otherSignInMethods => 'பிற உள்நுழைவு முறைகள்';
 }

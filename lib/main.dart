@@ -91,8 +91,19 @@ class MyHarurApp extends StatelessWidget {
 
   /// Routes that belong to the OAuth return trip must not be treated as "not found".
   static bool _isSignInReturn(String? name) {
-    final n = name ?? '';
-    return n.isEmpty || n == '/' || n.contains('login-callback') || n.contains('code=') || n.contains('access_token') || n.contains('error=');
+    final uri = Uri.tryParse(name ?? '');
+    if (uri == null) return false;
+    if (uri.hasScheme) {
+      return uri.scheme == 'com.myharur.app' &&
+          uri.host == 'login-callback' &&
+          (uri.path.isEmpty || uri.path == '/');
+    }
+    return !uri.hasAuthority &&
+        (uri.path.isEmpty ||
+            uri.path == '/' ||
+            uri.path == '/login-callback' ||
+            uri.path == '/app' ||
+            uri.path == '/app/');
   }
 
   @override
@@ -117,7 +128,7 @@ class MyHarurApp extends StatelessWidget {
         home: const SplashGate(child: UpdateGate(child: _AuthShell())),
         onGenerateRoute: (settings) => MaterialPageRoute(
           settings: settings,
-          builder: (_) => _isSignInReturn(settings.name) ? const _AuthShell() : const NotFoundPage(),
+          builder: (_) => _isSignInReturn(settings.name) ? const UpdateGate(child: _AuthShell()) : const NotFoundPage(),
         ),
       ),
     );
@@ -127,8 +138,15 @@ class MyHarurApp extends StatelessWidget {
 // ==============================================================================
 // AUTH SHELL: sign-in, sign-in failure, onboarding, two-factor gates, then the app
 // ==============================================================================
-class _AuthShell extends StatelessWidget {
+class _AuthShell extends StatefulWidget {
   const _AuthShell();
+
+  @override
+  State<_AuthShell> createState() => _AuthShellState();
+}
+
+class _AuthShellState extends State<_AuthShell> {
+  bool _browsing = false;
 
   @override
   Widget build(BuildContext context) {
@@ -146,7 +164,28 @@ class _AuthShell extends StatelessWidget {
               },
             );
           }
-          return const AuthPage();
+          if (_browsing) {
+            final t = context.t;
+            return DefaultTabController(
+              length: 2,
+              child: Scaffold(
+                appBar: AppBar(
+                  actions: [
+                    TextButton(
+                        onPressed: () => setState(() => _browsing = false),
+                        child: Text(t.tabSignIn))
+                  ],
+                  bottom: TabBar(tabs: [
+                    Tab(text: t.newsTitle),
+                    Tab(text: t.weatherTitle)
+                  ]),
+                ),
+                body: const TabBarView(
+                    children: [NewsPage(headlinesOnly: true), WeatherPage()]),
+              ),
+            );
+          }
+          return AuthPage(onGuest: () => setState(() => _browsing = true));
         }
         if (!AuthService.currentProfile.isActive && !AuthService.currentProfile.isGuest) return const SuspendedPage();
         if (AuthService.currentProfile.mustChangePassword) return const ForcePasswordPage();
@@ -154,6 +193,17 @@ class _AuthShell extends StatelessWidget {
 
         // Two-factor: admins must have it; anyone who has enrolled must pass the code check.
         final mfa = AuthService.mfa.value;
+        if (mfa == MfaStatus.unknown) {
+          return const Scaffold(
+              body: Center(child: CircularProgressIndicator()));
+        }
+        if (mfa == MfaStatus.unavailable) {
+          return Scaffold(
+              body: Center(
+                  child: TextButton(
+                      onPressed: AuthService.refreshMfa,
+                      child: Text(context.t.retry))));
+        }
         if (mfa == MfaStatus.needsChallenge) return const MfaChallengePage();
         if (mfa == MfaStatus.notEnrolled && AuthService.currentProfile.requiresMfa) return const MfaEnrollPage(mandatory: true);
 
@@ -173,7 +223,7 @@ class TownShell extends StatefulWidget {
   const TownShell({super.key});
 
   /// Lets a page (e.g. a "See all" link on Home) switch tabs.
-  static void goTo(BuildContext context, AppTab tab) => context.findAncestorStateOfType<_TownShellState>()?._select(tab);
+  static void goTo(BuildContext context, AppTab tab, {String? reportKind}) => context.findAncestorStateOfType<_TownShellState>()?._select(tab, reportKind: reportKind);
 
   @override
   State<TownShell> createState() => _TownShellState();
@@ -183,6 +233,8 @@ class _TownShellState extends State<TownShell> {
   AppTab _tab = AppTab.home;
   final Set<AppTab> _visited = {AppTab.home};
   int _pending = 0;
+  String _reportsKind = 'report';
+  int _reportsRequest = 0;
   Timer? _timer;
 
   @override
@@ -216,11 +268,15 @@ class _TownShellState extends State<TownShell> {
     if (mounted && n != _pending) setState(() => _pending = n);
   }
 
-  void _select(AppTab tab) {
-    if (tab == _tab) return;
+  void _select(AppTab tab, {String? reportKind}) {
+    if (tab == _tab && reportKind == null) return;
     setState(() {
       _tab = tab;
       _visited.add(tab);
+      if (tab == AppTab.reports && reportKind != null) {
+        _reportsKind = reportKind;
+        _reportsRequest++;
+      }
     });
     if (tab == AppTab.review) _refreshPending();
   }
@@ -229,7 +285,8 @@ class _TownShellState extends State<TownShell> {
         AppTab.home => const HomePage(),
         AppTab.news => const NewsPage(),
         AppTab.weather => const WeatherPage(),
-        AppTab.reports => const ReportsPage(),
+        AppTab.reports => ReportsPage(
+            key: ValueKey(_reportsRequest), initialKind: _reportsKind),
         AppTab.review => const ModerationPage(asTab: true),
         AppTab.account => const AccountPage(),
       };

@@ -570,14 +570,37 @@ class AppLocalizationsEn extends AppLocalizations {
   String get signOutConfirm => 'Sign out of MyHarur?';
 
   @override
+  String get browseAsGuest => 'Browse as guest';
+
+  @override
   String get deleteAccount => 'Delete account';
 
   @override
-  String get deleteTitle => 'Delete your account?';
+  String get deleteTitle => 'Request account deletion';
 
   @override
   String get deleteBody =>
-      'This permanently deletes your login and profile. Reports that are already live stay visible but are no longer linked to you. This can\'t be undone.';
+      'Choose a waiting period. You can cancel here before it ends. After that, your login and profile are removed and published reports are unlinked.';
+
+  @override
+  String deleteAfterDays(int days) {
+    return 'After $days days';
+  }
+
+  @override
+  String deletionScheduled(String date) {
+    return 'Deletion scheduled for $date';
+  }
+
+  @override
+  String get keepAccount => 'Keep my account';
+
+  @override
+  String get accountKept => 'Deletion cancelled.';
+
+  @override
+  String get deletionRequested =>
+      'Request saved. Return here to view or cancel it.';
 
   @override
   String get deleteFailed =>
@@ -820,15 +843,14 @@ class AppLocalizationsEn extends AppLocalizations {
   String get tabRegister => 'Register';
 
   @override
-  String get signInExplain =>
-      'Sign in with Google, or with your username and password.';
+  String get signInExplain => 'Sign in with Google or an email code.';
 
   @override
   String get registerWelcome => 'Create your account';
 
   @override
   String get registerExplain =>
-      'Registration uses Google, so there is no password to remember. You can add a username and password afterwards.';
+      'Use Google or an email code to get started. Set up your profile here in MyHarur.';
 
   @override
   String get registerWithGoogle => 'Register with Google';
@@ -889,12 +911,14 @@ class AppLocalizationsEn extends AppLocalizations {
   String get otpTitle => 'Enter your code';
 
   @override
-  String otpSubtitle(String target) {
-    return 'We sent a 6-digit code to $target.';
+  String otpSubtitle(String target, int digits) {
+    return 'Your $digits-digit code was sent to $target.';
   }
 
   @override
-  String get otpCodeField => '6-digit code';
+  String otpCodeField(int digits) {
+    return '$digits-digit code';
+  }
 
   @override
   String get otpVerify => 'Verify and continue';
@@ -1116,7 +1140,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get yourControlBody =>
-      'Edit or clear any detail in Account. Delete Account removes your profile and sign-in.';
+      'Edit or clear any detail in Account. Delete Account schedules removal after 14 or 30 days. You can cancel before the deadline.';
 
   @override
   String get servicesWeUse => 'Services we use';
@@ -1922,4 +1946,7 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get submittedJobMsg =>
       'Thanks. Your job post was sent for review and will appear once approved.';
+
+  @override
+  String get otherSignInMethods => 'Other sign-in methods';
 }

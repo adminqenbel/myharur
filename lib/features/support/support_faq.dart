@@ -42,8 +42,10 @@ const faqEntries = <FaqEntry>[
     topic: 'account',
     qEn: 'How do I sign in?',
     qTa: 'எப்படி உள்நுழைவது?',
-    aEn: 'Tap "Continue with Google" on the first screen and choose your Google account. There is no separate e-mail sign-up. New here? Use the Register tab, which also uses Google.',
-    aTa: 'முதல் திரையில் "Google மூலம் தொடர்க" என்பதைத் தொட்டு உங்கள் Google கணக்கைத் தேர்வுசெய்யவும். தனி மின்னஞ்சல் பதிவு இல்லை. புதியவரா? பதிவு தாவலைப் பயன்படுத்தவும்; அதுவும் Google-ஐ பயன்படுத்தும்.',
+    aEn:
+        'Use Google, or choose email or phone and enter the code sent to you. The same code flow creates a new account or signs you back in. Browse as guest opens public headlines and weather.',
+    aTa:
+        'Google மூலம் அல்லது மின்னஞ்சல் / தொலைபேசிக்கு அனுப்பப்படும் குறியீட்டின் மூலம் உள்நுழையலாம். புதியவர்களும் இதே வழியில் கணக்கை உருவாக்கலாம். விருந்தினராகச் செய்திகள் மற்றும் வானிலையைப் பார்க்கலாம்.',
     keywords: ['sign in', 'signin', 'log in', 'login', 'google', 'register', 'sign up', 'signup', 'create account', 'உள்நுழை', 'பதிவு', 'லாகின்'],
   ),
   FaqEntry(
@@ -87,8 +89,10 @@ const faqEntries = <FaqEntry>[
     topic: 'account',
     qEn: 'How do I delete my account?',
     qTa: 'என் கணக்கை எப்படி நீக்குவது?',
-    aEn: 'Account > "Delete account". This removes your profile and sign-in. Posts that were already published stay up but are no longer linked to you.',
-    aTa: 'கணக்கு > "கணக்கை நீக்கு". இது உங்கள் சுயவிவரத்தையும் உள்நுழைவையும் நீக்கும். ஏற்கெனவே வெளியான பதிவுகள் இருக்கும், ஆனால் உங்களுடன் இணைக்கப்படாது.',
+    aEn:
+        'Account > "Delete account" lets you request deletion after 14 or 30 days. Return to the same setting to view the deadline or cancel before it. After processing, your profile and sign-in are removed and published posts are unlinked.',
+    aTa:
+        'கணக்கு > "கணக்கை நீக்கு" என்பதில் 14 அல்லது 30 நாட்களுக்குப் பிறகு நீக்கக் கோரலாம். காலக்கெடுவைப் பார்க்கவும் அதற்கு முன் ரத்து செய்யவும் அதே அமைப்பைத் திறக்கவும். நீக்கம் முடிந்ததும் சுயவிவரமும் உள்நுழைவும் அகற்றப்படும். வெளியிட்ட பதிவுகளில் உங்கள் அடையாளம் நீக்கப்படும்.',
     keywords: ['delete account', 'remove account', 'close account', 'கணக்கை நீக்கு', 'கணக்கு நீக்க'],
   ),
   FaqEntry(

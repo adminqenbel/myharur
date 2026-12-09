@@ -1,5 +1,43 @@
 # Release & Google Play checklist
 
+## Permanent signing and updates (December 9, 2026)
+
+The owner authorized adopting the existing local certificate permanently after
+confirming that the previous GitHub key was unavailable. The permanent
+certificate SHA-256 is
+`ba62a3f9f02bbe9c7541be0411bb6e19506363196958b1609e251655d2136620`.
+`tools/release-signing.json` pins it and retains the previous certificate as
+migration metadata. Never replace this key for a routine release.
+
+The permanent key is stored in the ignored `.supabase/signing/` directory,
+with strong keystore/key passwords and Windows ACLs restricted to the current
+user and SYSTEM. `myharur-signing-backup.dpapi` contains an encrypted copy of
+the key and credentials. It is bound to the Windows account that created it.
+The four encrypted GitHub Actions signing secrets hold an independent copy.
+Neither raw key material nor passwords belong in Git, release assets or logs.
+
+Verify the backup using `tools/restore-release-signing.ps1 -VerifyOnly`.
+To restore a lost local keystore/configuration on the same Windows account,
+run it without that switch. If the Windows profile is lost, retain the GitHub
+signing secrets and recover the same identity through an authorized private
+recovery workflow; do not generate a new key. Keep the encrypted local backup
+with your other secure backups.
+
+The old `v1.2.0+8-25` certificate starts with `98cfbf83`. Those and other older
+GitHub builds need the explicitly authorized one-time reinstall described in
+[UPDATING.md](UPDATING.md). Existing online accounts and server-saved content
+remain in the original database. USB builds using the permanent certificate
+can update directly. Future releases install normally over the new release.
+
+Main releases require signing secrets and must pass the permanent certificate
+check. PR artifacts can use `release_manifest.py --preview` and are not
+published. CI stages all assets in a draft, then publishes the complete release.
+The updater reads the public production manifest automatically; app_config
+retains minimum-version control and bootstraps the optional migration prompt
+for old versions. Promote the bootstrap policy only after published downloads,
+package metadata, certificate and checksums pass verification. The update link
+opens the release page so users see installation instructions before downloading.
+
 ## 0. Versioning policy
 
 `pubspec.yaml`'s `version:` field is `MAJOR.PRODUCTION.0+BUILD`:
@@ -126,3 +164,24 @@ flutter build appbundle --release        # → build/app/outputs/bundle/release/
 4. Submit an alert containing a blocked word → immediate "language isn't allowed" message.
 5. Explore → tap an emergency number → dialer opens.
 6. Account → Delete Account (use a throwaway account).
+
+
+## Smaller downloads and release metadata
+
+The updated workflow builds a universal APK plus arm64-v8a, armeabi-v7a and x86_64
+APKs. The myharur.apk latest-download URL remains available. Each release includes
+SHA256SUMS and release-manifest.json, generated from the compiled APKs. The
+manifest checks package identity, version and signing continuity across the build
+and records minimum SDK, native architectures, byte sizes and checksums. Android
+7.0 or later is required by the current compiled build.
+
+Run node --test test/edge_security_test.mjs for the server regression checks.
+The CI workflow runs these alongside Flutter analysis and widget tests.
+
+
+The per-architecture packages are produced with --target-platform in separate
+builds. The app's Gradle ABI filters apply the same target to native plugin
+libraries. This keeps Android version codes identical across download variants.
+The manifest rejects an APK containing unexpected architectures or a different
+version or signer. Promote app_config.latest_build after validating published
+downloads and signing continuity.

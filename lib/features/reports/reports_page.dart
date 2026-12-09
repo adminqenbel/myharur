@@ -18,7 +18,8 @@ import 'alert_widgets.dart';
 // The emergency helplines live one tap away at the top of the Reports segment.
 // ==============================================================================
 class ReportsPage extends StatefulWidget {
-  const ReportsPage({super.key});
+  final String initialKind;
+  const ReportsPage({super.key, this.initialKind = 'report'});
 
   @override
   State<ReportsPage> createState() => _ReportsPageState();
@@ -37,12 +38,14 @@ class _ReportsPageState extends State<ReportsPage> {
   bool _loading = true;
   bool _error = false;
   Timer? _timer;
+  int _request = 0;
 
   List<String> get _kinds => ['report', if (FeatureFlagService.isEnabled('events')) 'event', if (FeatureFlagService.isEnabled('jobs')) 'job'];
 
   @override
   void initState() {
     super.initState();
+    if (_kinds.contains(widget.initialKind)) _kind = widget.initialKind;
     _load();
     _timer = Timer.periodic(const Duration(minutes: 2), (_) => _load(silent: true));
   }
@@ -56,8 +59,9 @@ class _ReportsPageState extends State<ReportsPage> {
   Future<void> _load({bool silent = false}) async {
     if (!mounted) return;
     if (!silent) setState(() => _loading = _alerts.isEmpty);
+    final request = ++_request;
     final alerts = await AlertsService.fetchFeedAlerts(kind: _kind, category: _category, limit: 40);
-    if (!mounted) return;
+    if (!mounted || request != _request) return;
     setState(() {
       if (alerts != null) _alerts = alerts; // a failed refresh keeps what is already on screen
       _loading = false;

@@ -63,9 +63,30 @@ function regionOf(text: string): Region {
 async function fetchFeed(q: string, lang: 'en' | 'ta') {
   const params = lang === 'ta' ? 'hl=ta&gl=IN&ceid=IN:ta' : 'hl=en-IN&gl=IN&ceid=IN:en';
   const url = `https://news.google.com/rss/search?q=${encodeURIComponent(q)}&${params}`;
-  const res = await fetch(url, { headers: { 'User-Agent': 'MyHarurNewsBot/1.0 (+https://myharur-rvz9.onrender.com)' } });
-  if (!res.ok) throw new Error(`feed ${res.status}`);
-  const xml = await res.text();
+  const res = await fetch(url, {
+    headers: { 'User-Agent': 'MyHarurNewsBot/1.0 (+https://myharur-rvz9.onrender.com)' },
+    signal: AbortSignal.timeout(8000),
+  });
+  if (!res.ok || !res.body) throw new Error(`feed ${res.status}`);
+  const reader = res.body.getReader();
+  const decoder = new TextDecoder();
+  let size = 0;
+  let xml = '';
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      size += value.length;
+      if (size > 2 * 1024 * 1024) {
+        await reader.cancel();
+        throw new Error('feed_too_large');
+      }
+      xml += decoder.decode(value, { stream: true });
+    }
+    xml += decoder.decode();
+  } finally {
+    reader.releaseLock();
+  }
   const out: Record<string, unknown>[] = [];
   for (const m of xml.matchAll(/<item>([\s\S]*?)<\/item>/g)) {
     const item = m[1];
@@ -74,7 +95,7 @@ async function fetchFeed(q: string, lang: 'en' | 'ta') {
     const guid = stripTags(tag(item, 'guid') ?? link);
     const source = stripTags(tag(item, 'source') ?? '') || null;
     const pub = new Date(tag(item, 'pubDate') ?? '');
-    if (!rawTitle || !link || isNaN(pub.getTime())) continue;
+    if (!rawTitle || !/^https?:\/\//i.test(link) || isNaN(pub.getTime())) continue;
 
     // Google appends " - Publisher" to titles
     const title = source && rawTitle.endsWith(` - ${source}`) ? rawTitle.slice(0, -(source.length + 3)) : rawTitle;
@@ -110,21 +131,38 @@ Deno.serve(async (req) => {
   }
 
   const db = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!);
-  const byGuid = new Map<string, Record<string, unknown>>();
+  const byStory = new Map<string, Record<string, unknown>>();
   const feedResults: Record<string, string | number> = {};
 
-  for (const f of FEEDS) {
-    try {
-      const items = await fetchFeed(f.q, f.lang);
-      for (const it of items) byGuid.set(it.guid as string, it);
-      feedResults[f.q] = items.length;
-    } catch (e) {
-      feedResults[f.q] = `error: ${(e as Error).message}`;
+  for (let index = 0; index < FEEDS.length; index += 2) {
+    const batch = FEEDS.slice(index, index + 2);
+    const results = await Promise.allSettled(batch.map((feed) => fetchFeed(feed.q, feed.lang)));
+    for (const [offset, result] of results.entries()) {
+      const name = batch[offset].q;
+      if (result.status === 'fulfilled') {
+        for (const item of result.value) {
+          // Search feeds can assign different GUIDs to the same publisher headline.
+          // Keep one copy per publication day, language and publisher.
+          const key = JSON.stringify([
+            item.language,
+            String(item.source ?? '').normalize('NFKC').toLowerCase().trim(),
+            String(item.title).normalize('NFKC').toLowerCase().replace(/\s+/g, ' ').trim(),
+            String(item.published_at).slice(0, 10),
+          ]);
+          const existing = byStory.get(key);
+          if (!existing || String(item.published_at) > String(existing.published_at)) byStory.set(key, item);
+        }
+        feedResults[name] = result.value.length;
+      } else {
+        feedResults[name] = 'feed_unavailable';
+      }
     }
-    await new Promise((r) => setTimeout(r, 400));   // be polite
   }
 
-  const rows = [...byGuid.values()];
+  if (Object.values(feedResults).every(value => typeof value !== 'number')) {
+    return Response.json({ ok: false, feeds: feedResults }, { status: 502 });
+  }
+  const rows = [...byStory.values()];
   let inserted = 0;
   if (rows.length) {
     const { data, error } = await db.from('news_articles')

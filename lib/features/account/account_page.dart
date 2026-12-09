@@ -57,20 +57,50 @@ class _AccountPageState extends State<AccountPage> {
   Future<void> _deleteAccount() async {
     final t = context.t;
     final messenger = ScaffoldMessenger.of(context);
-    final ok = await showDialog<bool>(
+    try {
+      final deadline = await AuthService.deletionDeadline();
+      if (!mounted) return;
+      if (deadline != null) {
+        final date = MaterialLocalizations.of(context).formatFullDate(deadline);
+        final cancel = await showDialog<bool>(
+          context: context,
+          builder: (ctx) => AlertDialog(
+            title: Text(t.deletionScheduled(date)),
+            actions: [
+              TextButton(
+                  onPressed: () => Navigator.pop(ctx),
+                  child: Text(t.closeAction)),
+              TextButton(
+                  onPressed: () => Navigator.pop(ctx, true),
+                  child: Text(t.keepAccount)),
+            ],
+          ),
+        );
+        if (cancel == true) {
+          final kept = await AuthService.cancelDeletion();
+          messenger.showSnackBar(
+              SnackBar(content: Text(kept ? t.accountKept : t.deleteFailed)));
+        }
+        return;
+      }
+      final days = await showDialog<int>(
       context: context,
       builder: (ctx) => AlertDialog(
         title: Text(t.deleteTitle),
         content: Text(t.deleteBody),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(t.cancel)),
-          TextButton(onPressed: () => Navigator.pop(ctx, true), child: Text(t.delete, style: const TextStyle(color: AppColors.danger))),
+          TextButton(onPressed: () => Navigator.pop(ctx), child: Text(t.cancel)),
+            for (final days in [14, 30])
+              TextButton(onPressed: () => Navigator.pop(ctx, days), child: Text(t.deleteAfterDays(days))),
         ],
       ),
     );
-    if (ok != true) return;
-    final deleted = await AuthService.deleteAccount();
-    if (!deleted) messenger.showSnackBar(SnackBar(content: Text(t.deleteFailed)));
+    if (days == null) return;
+      await AuthService.requestDeletion(days);
+      messenger.showSnackBar(SnackBar(content: Text(t.deletionRequested)));
+    } catch (_) {
+      messenger.showSnackBar(SnackBar(content: Text(t.deleteFailed)));
+    }
   }
 
   Future<void> _editAddress() async {

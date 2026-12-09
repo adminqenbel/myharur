@@ -19,6 +19,7 @@ class UpdateGate extends StatefulWidget {
 class _UpdateGateState extends State<UpdateGate> with WidgetsBindingObserver {
   static const _snoozeKey = 'update_snooze_until';
   bool _popupShownThisLaunch = false;
+  bool _checkingPopup = false;
 
   @override
   void initState() {
@@ -58,11 +59,14 @@ class _UpdateGateState extends State<UpdateGate> with WidgetsBindingObserver {
   }
 
   Future<void> _maybePopup() async {
-    if (UpdateService.level.value != UpdateLevel.available || _popupShownThisLaunch) return;
-    if (await _snoozed() || !mounted) return;
+    if (UpdateService.level.value != UpdateLevel.available || _popupShownThisLaunch || _checkingPopup) return;
+    _checkingPopup = true;
+    final snoozed = await _snoozed();
+    _checkingPopup = false;
+    if (snoozed || !mounted || UpdateService.level.value != UpdateLevel.available) return;
     _popupShownThisLaunch = true;
     WidgetsBinding.instance.addPostFrameCallback((_) async {
-      if (!mounted) return;
+      if (!mounted || UpdateService.level.value != UpdateLevel.available || ModalRoute.of(context)?.isCurrent == false) return;
       final t = context.t;
       final lang = Localizations.localeOf(context).languageCode;
       final go = await showDialog<bool>(

@@ -42,7 +42,8 @@ Deno.serve(async (req) => {
   });
   if (allowed !== true) return err(429, 'rate_limited');
 
-  const ok = await sendBrevoSms({ to: phone, text: `MyHarur code: ${otp} (valid a few minutes). Do not share it.` });
+  const brand = 'MyHarur';
+  const ok = await sendBrevoSms({ to: phone, text: `${brand} code: ${otp} (valid a few minutes). Do not share it.` });
   if (!ok) return err(502, 'send_failed');
 
   return new Response('{}', { status: 200, headers: { 'Content-Type': 'application/json' } });

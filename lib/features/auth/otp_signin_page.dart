@@ -5,9 +5,10 @@ import '../../core/l10n/locale_controller.dart';
 import '../../core/services/auth_service.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/ui.dart';
+import 'otp_code_input.dart';
 
 // ==============================================================================
-// OTP SIGN-IN: one small flow — enter an e-mail or phone number, get a 6-digit code
+// OTP SIGN-IN: email uses an eight-digit code; phone uses a six-digit code.
 // (delivered through Brevo, see docs/BREVO.md), verify it. Works for both a brand-new
 // resident and someone signing back in; AuthService.signInWithOtp does the right thing
 // either way, same as Google always has.
@@ -29,6 +30,8 @@ class _OtpSignInPageState extends State<OtpSignInPage> {
   String _sentTo = '';
   Timer? _cooldownTimer;
   int _cooldown = 0;
+  int get _digits =>
+      widget.isPhone ? AuthService.phoneOtpLength : AuthService.emailOtpLength;
 
   @override
   void dispose() {
@@ -52,7 +55,8 @@ class _OtpSignInPageState extends State<OtpSignInPage> {
     final t = context.t;
     return switch (result) {
       OtpSendResult.ok => null,
-      OtpSendResult.invalidInput => widget.isPhone ? t.otpInvalidPhone : t.otpInvalidEmail,
+      OtpSendResult.invalidInput =>
+        widget.isPhone ? t.otpInvalidPhone : t.otpInvalidEmail,
       OtpSendResult.rateLimited => t.otpRateLimited,
       OtpSendResult.network => t.authNetwork,
       OtpSendResult.error => t.otpSendFailed,
@@ -60,7 +64,9 @@ class _OtpSignInPageState extends State<OtpSignInPage> {
   }
 
   /// India only: the field only ever collects the local 10-digit number, "+91" is fixed.
-  String get _identifierValue => widget.isPhone ? '+91${_identifier.text.trim()}' : _identifier.text.trim();
+  String get _identifierValue => widget.isPhone
+      ? '+91${_identifier.text.trim()}'
+      : _identifier.text.trim();
 
   Future<void> _send() async {
     final raw = _identifierValue;
@@ -68,7 +74,9 @@ class _OtpSignInPageState extends State<OtpSignInPage> {
       _busy = true;
       _error = null;
     });
-    final result = widget.isPhone ? await AuthService.sendPhoneOtp(raw) : await AuthService.sendEmailOtp(raw);
+    final result = widget.isPhone
+        ? await AuthService.sendPhoneOtp(raw)
+        : await AuthService.sendEmailOtp(raw);
     if (!mounted) return;
     setState(() {
       _busy = false;
@@ -87,7 +95,9 @@ class _OtpSignInPageState extends State<OtpSignInPage> {
       _busy = true;
       _error = null;
     });
-    final result = widget.isPhone ? await AuthService.sendPhoneOtp(_sentTo) : await AuthService.sendEmailOtp(_sentTo);
+    final result = widget.isPhone
+        ? await AuthService.sendPhoneOtp(_sentTo)
+        : await AuthService.sendEmailOtp(_sentTo);
     if (!mounted) return;
     setState(() {
       _busy = false;
@@ -95,7 +105,8 @@ class _OtpSignInPageState extends State<OtpSignInPage> {
       if (result == OtpSendResult.ok) _startCooldown();
     });
     if (result == OtpSendResult.ok && mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(context.t.otpSentAgain)));
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(context.t.otpSentAgain)));
     }
   }
 
@@ -105,7 +116,9 @@ class _OtpSignInPageState extends State<OtpSignInPage> {
       _busy = true;
       _error = null;
     });
-    final result = widget.isPhone ? await AuthService.verifyPhoneOtp(_sentTo, _code.text) : await AuthService.verifyEmailOtp(_sentTo, _code.text);
+    final result = widget.isPhone
+        ? await AuthService.verifyPhoneOtp(_sentTo, _code.text)
+        : await AuthService.verifyEmailOtp(_sentTo, _code.text);
     if (!mounted) return;
     if (result == OtpVerifyResult.ok) {
       Navigator.of(context).maybePop();
@@ -113,7 +126,11 @@ class _OtpSignInPageState extends State<OtpSignInPage> {
     }
     setState(() {
       _busy = false;
-      _error = result == OtpVerifyResult.invalidCode ? t.otpInvalidCode : (result == OtpVerifyResult.network ? t.authNetwork : t.otpSendFailed);
+      _error = result == OtpVerifyResult.invalidCode
+          ? t.otpInvalidCode
+          : (result == OtpVerifyResult.network
+              ? t.authNetwork
+              : t.otpSendFailed);
       _code.clear();
     });
   }
@@ -141,17 +158,24 @@ class _OtpSignInPageState extends State<OtpSignInPage> {
   }
 
   List<Widget> _identifierStep(AppLocalizations t) => [
-        Text(widget.isPhone ? t.continueWithPhone : t.continueWithEmail, style: AppTextStyles.title2),
+        Text(widget.isPhone ? t.continueWithPhone : t.continueWithEmail,
+            style: AppTextStyles.title2),
         const SizedBox(height: 18),
         TextField(
           controller: _identifier,
           autofocus: true,
-          keyboardType: widget.isPhone ? TextInputType.phone : TextInputType.emailAddress,
+          keyboardType:
+              widget.isPhone ? TextInputType.phone : TextInputType.emailAddress,
           autocorrect: false,
           enableSuggestions: false,
           textInputAction: TextInputAction.done,
           onSubmitted: (_) => _send(),
-          inputFormatters: widget.isPhone ? [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(10)] : null,
+          inputFormatters: widget.isPhone
+              ? [
+                  FilteringTextInputFormatter.digitsOnly,
+                  LengthLimitingTextInputFormatter(10)
+                ]
+              : null,
           decoration: InputDecoration(
             labelText: widget.isPhone ? t.phoneField : t.emailField,
             hintText: widget.isPhone ? t.phoneHint : null,
@@ -159,7 +183,12 @@ class _OtpSignInPageState extends State<OtpSignInPage> {
           ),
         ),
         if (_error != null)
-          Padding(padding: const EdgeInsets.only(top: 12), child: Text(_error!, textAlign: TextAlign.center, style: AppTextStyles.footnote.copyWith(color: AppColors.danger))),
+          Padding(
+              padding: const EdgeInsets.only(top: 12),
+              child: Text(_error!,
+                  textAlign: TextAlign.center,
+                  style: AppTextStyles.footnote
+                      .copyWith(color: AppColors.danger))),
         const SizedBox(height: 18),
         PrimaryButton(label: t.continueLabel, loading: _busy, onPressed: _send),
       ];
@@ -167,23 +196,32 @@ class _OtpSignInPageState extends State<OtpSignInPage> {
   List<Widget> _codeStep(AppLocalizations t) => [
         Text(t.otpTitle, style: AppTextStyles.title2),
         const SizedBox(height: 8),
-        Text(t.otpSubtitle(_sentTo), style: AppTextStyles.subheadline.copyWith(color: AppColors.secondaryLabel)),
+        Text(t.otpSubtitle(_sentTo, _digits),
+            style: AppTextStyles.subheadline
+                .copyWith(color: AppColors.secondaryLabel)),
         const SizedBox(height: 18),
-        TextField(
+        OtpCodeInput(
           controller: _code,
-          autofocus: true,
-          keyboardType: TextInputType.number,
-          textAlign: TextAlign.center,
-          maxLength: 6,
-          style: AppTextStyles.title1,
+          digits: _digits,
+          label: t.otpCodeField(_digits),
           onSubmitted: (_) => _verify(),
-          decoration: InputDecoration(labelText: t.otpCodeField, counterText: ''),
         ),
         if (_error != null)
-          Padding(padding: const EdgeInsets.only(top: 4), child: Text(_error!, textAlign: TextAlign.center, style: AppTextStyles.footnote.copyWith(color: AppColors.danger))),
+          Padding(
+              padding: const EdgeInsets.only(top: 4),
+              child: Text(_error!,
+                  textAlign: TextAlign.center,
+                  style: AppTextStyles.footnote
+                      .copyWith(color: AppColors.danger))),
         const SizedBox(height: 18),
-        PrimaryButton(label: t.otpVerify, loading: _busy, onPressed: _busy ? null : _verify),
+        PrimaryButton(
+            label: t.otpVerify,
+            loading: _busy,
+            onPressed: _busy ? null : _verify),
         const SizedBox(height: 10),
-        TextButton(onPressed: _cooldown > 0 || _busy ? null : _resend, child: Text(_cooldown > 0 ? t.otpResendIn(_cooldown) : t.otpResend)),
+        TextButton(
+            onPressed: _cooldown > 0 || _busy ? null : _resend,
+            child:
+                Text(_cooldown > 0 ? t.otpResendIn(_cooldown) : t.otpResend)),
       ];
 }

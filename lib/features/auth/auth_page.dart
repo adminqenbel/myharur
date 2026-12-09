@@ -12,15 +12,16 @@ import 'otp_signin_page.dart';
 
 // ==============================================================================
 // AUTH PAGE: two clearly separate paths.
-//   Register: Google only (new account). A username + password can be added afterwards.
+//   Google and email/phone OTP create or resume an account. Username passwords can be added afterwards.
 //   Sign in:  Google, or @username + password (for accounts that set a password).
-// There is no e-mail sign-up: the database refuses it.
+// OTP delivery and verification are configured on the server.
 // ==============================================================================
 class AuthPage extends StatefulWidget {
   /// True when opened from "Add another account": shows a close button and closes itself once a
   /// different account is signed in.
   final bool addingAccount;
-  const AuthPage({super.key, this.addingAccount = false});
+  final VoidCallback? onGuest;
+  const AuthPage({super.key, this.addingAccount = false, this.onGuest});
 
   /// Bumped by the failure page's "Use username instead" to jump to the username form.
   static final ValueNotifier<int> showUsernameIntent = ValueNotifier<int>(0);
@@ -37,6 +38,7 @@ class _AuthPageState extends State<AuthPage> with WidgetsBindingObserver {
   bool _googleBusy = false;
   bool _usernameBusy = false;
   bool _awaitingBrowser = false;
+  bool _otherMethods = false;
   Timer? _timeout;
   String? _error;
   late final String _startedAs = AuthService.currentProfile.id;
@@ -46,7 +48,9 @@ class _AuthPageState extends State<AuthPage> with WidgetsBindingObserver {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     AuthPage.showUsernameIntent.addListener(_onUsernameIntent);
-    if (widget.addingAccount) AuthNotifier.instance.addListener(_onAccountChanged);
+    if (widget.addingAccount) {
+      AuthNotifier.instance.addListener(_onAccountChanged);
+    }
   }
 
   /// Add-account mode: a different person is now signed in, so this page is done.
@@ -71,6 +75,7 @@ class _AuthPageState extends State<AuthPage> with WidgetsBindingObserver {
 
   void _onUsernameIntent() => setState(() {
         _tab = 0;
+        _otherMethods = true;
         _error = null;
       });
 
@@ -114,7 +119,9 @@ class _AuthPageState extends State<AuthPage> with WidgetsBindingObserver {
   }
 
   void _openOtp(bool isPhone) {
-    Navigator.of(context).push(MaterialPageRoute(fullscreenDialog: true, builder: (_) => OtpSignInPage(isPhone: isPhone)));
+    Navigator.of(context).push(MaterialPageRoute(
+        fullscreenDialog: true,
+        builder: (_) => OtpSignInPage(isPhone: isPhone)));
   }
 
   Future<void> _usernameSignIn() async {
@@ -136,10 +143,15 @@ class _AuthPageState extends State<AuthPage> with WidgetsBindingObserver {
       _error = switch (result) {
         UsernameLoginResult.ok => null,
         UsernameLoginResult.invalid => t.wrongCredentials,
-        UsernameLoginResult.tooManyAttempts => t.tooManyAttempts((AuthService.lastRetryAfterSeconds / 60).ceil().clamp(1, 999)),
-        UsernameLoginResult.locked => AuthService.lockedPermanently || AuthService.lockedUntil == null
-            ? t.passwordLoginOff
-            : t.passwordLoginPaused(DateFormat.MMMd(Localizations.localeOf(context).languageCode).add_jm().format(AuthService.lockedUntil!)),
+        UsernameLoginResult.tooManyAttempts => t.tooManyAttempts(
+            (AuthService.lastRetryAfterSeconds / 60).ceil().clamp(1, 999)),
+        UsernameLoginResult.locked =>
+          AuthService.lockedPermanently || AuthService.lockedUntil == null
+              ? t.passwordLoginOff
+              : t.passwordLoginPaused(
+                  DateFormat.MMMd(Localizations.localeOf(context).languageCode)
+                      .add_jm()
+                      .format(AuthService.lockedUntil!)),
         UsernameLoginResult.network => t.authNetwork,
         UsernameLoginResult.error => t.authFailedBody,
       };
@@ -161,72 +173,102 @@ class _AuthPageState extends State<AuthPage> with WidgetsBindingObserver {
           builder: (context, c) => SingleChildScrollView(
             keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
             padding: const EdgeInsets.symmetric(horizontal: 24),
-            child: ConstrainedBox(
-              constraints: BoxConstraints(minHeight: c.maxHeight),
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  // ── top block: language + brand ───────────────────────────
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      const SizedBox(height: 12),
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          widget.addingAccount
-                              ? IconButton(tooltip: t.closeAction, icon: const Icon(Icons.close_rounded), onPressed: () => Navigator.of(context).maybePop())
-                              : const SizedBox.shrink(),
-                          const LanguageSwitch(width: 168),
-                        ],
-                      ),
-                      const SizedBox(height: 28),
-                      const Center(child: BrandLogo(width: 170)),
-                      const SizedBox(height: 10),
-                      Text(t.appName, textAlign: TextAlign.center, style: AppTextStyles.title1),
-                      const SizedBox(height: 24),
-                    ],
-                  ),
-
-                  // ── bottom block: sign in / register ──────────────────────
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      if (!configured) ...[
-                        Banner2(icon: Icons.cloud_off_rounded, text: t.noBackend, color: AppColors.warning),
+            child: Center(
+              child: ConstrainedBox(
+                constraints:
+                    BoxConstraints(minHeight: c.maxHeight, maxWidth: 520),
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    // ── top block: language + brand ───────────────────────────
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
                         const SizedBox(height: 12),
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            widget.addingAccount
+                                ? IconButton(
+                                    tooltip: t.closeAction,
+                                    icon: const Icon(Icons.close_rounded),
+                                    onPressed: () =>
+                                        Navigator.of(context).maybePop())
+                                : const SizedBox.shrink(),
+                            const LanguageSwitch(width: 168),
+                          ],
+                        ),
+                        const SizedBox(height: 28),
+                        const Center(child: BrandLogo(width: 210)),
+                        const SizedBox(height: 10),
+                        const SizedBox(height: 24),
                       ],
-                      SegmentedPill(
-                        labels: [t.tabSignIn, t.tabRegister],
-                        selected: _tab,
-                        onChanged: (i) => setState(() {
-                          _tab = i;
-                          _error = null;
-                        }),
-                      ),
-                      const SizedBox(height: 18),
-                      AnimatedSize(
-                        duration: const Duration(milliseconds: 260),
-                        curve: Curves.easeOutCubic,
-                        alignment: Alignment.topCenter,
-                        child: AnimatedSwitcher(
-                          duration: const Duration(milliseconds: 200),
-                          child: _tab == 0 ? _signIn(context, configured) : _register(context, configured),
+                    ),
+
+                    // ── bottom block: sign in / register ──────────────────────
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        if (!configured) ...[
+                          Banner2(
+                              icon: Icons.cloud_off_rounded,
+                              text: t.noBackend,
+                              color: AppColors.warning),
+                          const SizedBox(height: 12),
+                        ],
+                        SegmentedPill(
+                          labels: [t.tabSignIn, t.tabRegister],
+                          selected: _tab,
+                          onChanged: (i) => setState(() {
+                            _tab = i;
+                            _otherMethods = false;
+                            _error = null;
+                          }),
                         ),
-                      ),
-                      if (_error != null)
+                        const SizedBox(height: 18),
+                        AnimatedSize(
+                          duration: const Duration(milliseconds: 260),
+                          curve: Curves.easeOutCubic,
+                          alignment: Alignment.topCenter,
+                          child: AnimatedSwitcher(
+                            duration: const Duration(milliseconds: 200),
+                            child: _tab == 0
+                                ? _signIn(context, configured)
+                                : _register(context, configured),
+                          ),
+                        ),
+                        if (_error != null)
+                          Padding(
+                            padding: const EdgeInsets.only(top: 10),
+                            child: Text(_error!,
+                                textAlign: TextAlign.center,
+                                style: AppTextStyles.footnote
+                                    .copyWith(color: AppColors.danger)),
+                          ),
+                        if (widget.onGuest != null)
+                          Center(
+                              child: TextButton(
+                            onPressed: widget.onGuest,
+                            style: TextButton.styleFrom(
+                              foregroundColor: AppColors.secondaryLabel,
+                              textStyle: AppTextStyles.caption1,
+                              minimumSize: const Size(48, 40),
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 12, vertical: 8),
+                            ),
+                            child: Text(t.browseAsGuest),
+                          )),
                         Padding(
-                          padding: const EdgeInsets.only(top: 10),
-                          child: Text(_error!, textAlign: TextAlign.center, style: AppTextStyles.footnote.copyWith(color: AppColors.danger)),
+                          padding: const EdgeInsets.only(top: 16, bottom: 14),
+                          child: Text(t.authFooter,
+                              textAlign: TextAlign.center,
+                              style: AppTextStyles.caption2),
                         ),
-                      Padding(
-                        padding: const EdgeInsets.only(top: 16, bottom: 14),
-                        child: Text(t.authFooter, textAlign: TextAlign.center, style: AppTextStyles.caption2),
-                      ),
-                    ],
-                  ),
-                ],
+                      ],
+                    ),
+                  ],
+                ),
               ),
             ),
           ),
@@ -242,40 +284,89 @@ class _AuthPageState extends State<AuthPage> with WidgetsBindingObserver {
       key: const ValueKey('signin'),
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(t.signInExplain, textAlign: TextAlign.center, style: AppTextStyles.subheadline.copyWith(color: AppColors.secondaryLabel)),
+        Text(t.signInExplain,
+            textAlign: TextAlign.center,
+            style: AppTextStyles.subheadline
+                .copyWith(color: AppColors.secondaryLabel)),
         const SizedBox(height: 14),
-        _GoogleButton(label: t.continueWithGoogle, loading: _googleBusy, onTap: configured ? _google : null),
-        _orDivider(t.orMoreWays),
-        _OtpChoiceRow(enabled: configured, onEmail: () => _openOtp(false), onPhone: () => _openOtp(true)),
-        _orDivider(t.orDivider),
-        TextField(
-          controller: _username,
-          autocorrect: false,
-          enableSuggestions: false,
-          textInputAction: TextInputAction.next,
-          autofillHints: const [AutofillHints.username],
-          decoration: InputDecoration(labelText: t.usernameField, prefixText: '@'),
-        ),
+        _GoogleButton(
+            label: t.continueWithGoogle,
+            loading: _googleBusy,
+            onTap: configured ? _google : null),
         const SizedBox(height: 10),
-        TextField(
-          controller: _password,
-          obscureText: _obscure,
-          autofillHints: const [AutofillHints.password],
-          onSubmitted: (_) => _usernameSignIn(),
-          decoration: InputDecoration(
-            labelText: t.password,
-            suffixIcon: IconButton(
-              icon: Icon(_obscure ? Icons.visibility_outlined : Icons.visibility_off_outlined, color: AppColors.tertiaryLabel),
-              onPressed: () => setState(() => _obscure = !_obscure),
-            ),
-          ),
-        ),
-        const SizedBox(height: 14),
-        PrimaryButton(label: t.usernameSignIn, loading: _usernameBusy, onPressed: configured ? _usernameSignIn : null),
-        const SizedBox(height: 10),
-        Text(t.noPasswordYet, textAlign: TextAlign.center, style: AppTextStyles.caption1),
+        _OtpButton(
+            label: t.continueWithEmail,
+            icon: Icons.mail_outline_rounded,
+            onTap: configured ? () => _openOtp(false) : null),
+        _otherSignInMethods(context, configured),
       ],
     );
+  }
+
+  Widget _usernameFields(BuildContext context, bool configured) {
+    final t = context.t;
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      _orDivider(t.orDivider),
+      TextField(
+        controller: _username,
+        autocorrect: false,
+        enableSuggestions: false,
+        textInputAction: TextInputAction.next,
+        autofillHints: const [AutofillHints.username],
+        decoration:
+            InputDecoration(labelText: t.usernameField, prefixText: '@'),
+      ),
+      const SizedBox(height: 10),
+      TextField(
+        controller: _password,
+        obscureText: _obscure,
+        autofillHints: const [AutofillHints.password],
+        onSubmitted: (_) => _usernameSignIn(),
+        decoration: InputDecoration(
+          labelText: t.password,
+          suffixIcon: IconButton(
+            icon: Icon(
+                _obscure
+                    ? Icons.visibility_outlined
+                    : Icons.visibility_off_outlined,
+                color: AppColors.tertiaryLabel),
+            onPressed: () => setState(() => _obscure = !_obscure),
+          ),
+        ),
+      ),
+      const SizedBox(height: 14),
+      PrimaryButton(
+          label: t.usernameSignIn,
+          loading: _usernameBusy,
+          onPressed: configured ? _usernameSignIn : null),
+      const SizedBox(height: 10),
+      Text(t.noPasswordYet,
+          textAlign: TextAlign.center, style: AppTextStyles.caption1),
+    ]);
+  }
+
+  Widget _otherSignInMethods(BuildContext context, bool configured,
+      {bool includeUsername = true}) {
+    final t = context.t;
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      Center(
+          child: TextButton.icon(
+        onPressed: () => setState(() => _otherMethods = !_otherMethods),
+        icon: Icon(
+            _otherMethods
+                ? Icons.expand_less_rounded
+                : Icons.expand_more_rounded,
+            size: 18),
+        label: Text(t.otherSignInMethods),
+      )),
+      if (_otherMethods) ...[
+        _OtpButton(
+            label: t.continueWithPhone,
+            icon: Icons.sms_outlined,
+            onTap: configured ? () => _openOtp(true) : null),
+        if (includeUsername) _usernameFields(context, configured),
+      ],
+    ]);
   }
 
   // ── Register ───────────────────────────────────────────────────────────────
@@ -285,13 +376,24 @@ class _AuthPageState extends State<AuthPage> with WidgetsBindingObserver {
       key: const ValueKey('register'),
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(t.registerWelcome, textAlign: TextAlign.center, style: AppTextStyles.title3),
+        Text(t.registerWelcome,
+            textAlign: TextAlign.center, style: AppTextStyles.title3),
         const SizedBox(height: 8),
-        Text(t.registerExplain, textAlign: TextAlign.center, style: AppTextStyles.subheadline.copyWith(color: AppColors.secondaryLabel)),
+        Text(t.registerExplain,
+            textAlign: TextAlign.center,
+            style: AppTextStyles.subheadline
+                .copyWith(color: AppColors.secondaryLabel)),
         const SizedBox(height: 18),
-        _GoogleButton(label: t.registerWithGoogle, loading: _googleBusy, onTap: configured ? _google : null),
-        _orDivider(t.orMoreWays),
-        _OtpChoiceRow(enabled: configured, onEmail: () => _openOtp(false), onPhone: () => _openOtp(true)),
+        _GoogleButton(
+            label: t.registerWithGoogle,
+            loading: _googleBusy,
+            onTap: configured ? _google : null),
+        const SizedBox(height: 10),
+        _OtpButton(
+            label: t.continueWithEmail,
+            icon: Icons.mail_outline_rounded,
+            onTap: configured ? () => _openOtp(false) : null),
+        _otherSignInMethods(context, configured, includeUsername: false),
       ],
     );
   }
@@ -300,27 +402,12 @@ class _AuthPageState extends State<AuthPage> with WidgetsBindingObserver {
         padding: const EdgeInsets.symmetric(vertical: 14),
         child: Row(children: [
           const Expanded(child: Divider()),
-          Padding(padding: const EdgeInsets.symmetric(horizontal: 12), child: Text(label, style: AppTextStyles.caption1)),
+          Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 12),
+              child: Text(label, style: AppTextStyles.caption1)),
           const Expanded(child: Divider()),
         ]),
       );
-}
-
-class _OtpChoiceRow extends StatelessWidget {
-  final bool enabled;
-  final VoidCallback onEmail;
-  final VoidCallback onPhone;
-  const _OtpChoiceRow({required this.enabled, required this.onEmail, required this.onPhone});
-
-  @override
-  Widget build(BuildContext context) {
-    final t = context.t;
-    return Column(children: [
-      _OtpButton(label: t.continueWithEmail, icon: Icons.mail_outline_rounded, onTap: enabled ? onEmail : null),
-      const SizedBox(height: 10),
-      _OtpButton(label: t.continueWithPhone, icon: Icons.sms_outlined, onTap: enabled ? onPhone : null),
-    ]);
-  }
 }
 
 /// Same visual language as [_GoogleButton] (full width, white, one line) so every sign-in option
@@ -341,10 +428,14 @@ class _OtpButton extends StatelessWidget {
         opacity: onTap == null ? 0.5 : 1,
         child: SoftShadow(
           radius: 17,
-          shadows: const [BoxShadow(color: Color(0x14000000), blurRadius: 16, offset: Offset(0, 4))],
+          shadows: const [
+            BoxShadow(
+                color: Color(0x14000000), blurRadius: 16, offset: Offset(0, 4))
+          ],
           child: Container(
             height: 54,
-            decoration: ShapeDecoration(color: Colors.white, shape: squircle(17)),
+            decoration:
+                ShapeDecoration(color: Colors.white, shape: squircle(17)),
             child: Center(
               child: Row(
                 mainAxisSize: MainAxisSize.min,
@@ -378,23 +469,42 @@ class _GoogleButton extends StatelessWidget {
         opacity: onTap == null ? 0.5 : 1,
         child: SoftShadow(
           radius: 17,
-          shadows: const [BoxShadow(color: Color(0x14000000), blurRadius: 16, offset: Offset(0, 4))],
+          shadows: const [
+            BoxShadow(
+                color: Color(0x14000000), blurRadius: 16, offset: Offset(0, 4))
+          ],
           child: Container(
             height: 54,
-            decoration: ShapeDecoration(color: Colors.white, shape: squircle(17)),
+            decoration:
+                ShapeDecoration(color: Colors.white, shape: squircle(17)),
             child: Center(
               child: loading
-                  ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.2))
+                  ? const SizedBox(
+                      width: 22,
+                      height: 22,
+                      child: CircularProgressIndicator(strokeWidth: 2.2))
                   : Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         ShaderMask(
                           shaderCallback: (r) => const SweepGradient(
-                            colors: [Color(0xFF4285F4), Color(0xFF34A853), Color(0xFFFBBC05), Color(0xFFEA4335), Color(0xFF4285F4)],
+                            colors: [
+                              Color(0xFF4285F4),
+                              Color(0xFF34A853),
+                              Color(0xFFFBBC05),
+                              Color(0xFFEA4335),
+                              Color(0xFF4285F4)
+                            ],
                             startAngle: -0.4,
                             endAngle: 5.9,
                           ).createShader(r),
-                          child: const Text('G', style: TextStyle(fontFamily: 'Inter', fontSize: 25, fontWeight: FontWeight.w700, color: Colors.white, height: 1)),
+                          child: const Text('G',
+                              style: TextStyle(
+                                  fontFamily: 'Inter',
+                                  fontSize: 25,
+                                  fontWeight: FontWeight.w700,
+                                  color: Colors.white,
+                                  height: 1)),
                         ),
                         const SizedBox(width: 12),
                         Text(label, style: AppTextStyles.headline),

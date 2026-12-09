@@ -257,9 +257,29 @@
   "passwordFailed": "Couldn't save the password. Sign in again and retry.",
   "signOut": "Sign out",
   "signOutConfirm": "Sign out of MyHarur?",
+  "browseAsGuest": "Browse as guest",
   "deleteAccount": "Delete account",
-  "deleteTitle": "Delete your account?",
-  "deleteBody": "This permanently deletes your login and profile. Reports that are already live stay visible but are no longer linked to you. This can't be undone.",
+  "deleteTitle": "Request account deletion",
+  "deleteBody": "Choose a waiting period. You can cancel here before it ends. After that, your login and profile are removed and published reports are unlinked.",
+  "deleteAfterDays": "After {days} days",
+  "deletionScheduled": "Deletion scheduled for {date}",
+  "keepAccount": "Keep my account",
+  "accountKept": "Deletion cancelled.",
+  "deletionRequested": "Request saved. Return here to view or cancel it.",
+  "@deleteAfterDays": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "@deletionScheduled": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
   "deleteFailed": "Couldn't delete your account. Check your connection and try again.",
   "profileUpdated": "Profile updated",
   "appVersion": "MyHarur · A QenBel product",
@@ -349,9 +369,9 @@
   "getDirections": "Directions",
   "tabSignIn": "Sign in",
   "tabRegister": "Register",
-  "signInExplain": "Sign in with Google, or with your username and password.",
+  "signInExplain": "Sign in with Google or an email code.",
   "registerWelcome": "Create your account",
-  "registerExplain": "Registration uses Google, so there is no password to remember. You can add a username and password afterwards.",
+  "registerExplain": "Use Google or an email code to get started. Set up your profile here in MyHarur.",
   "registerWithGoogle": "Register with Google",
   "usernameSignIn": "Sign in with username",
   "usernameField": "Username",
@@ -377,15 +397,18 @@
   "otpSendFailed": "Couldn't send the code. Please try again.",
   "otpRateLimited": "Too many codes requested. Please wait a bit and try again.",
   "otpTitle": "Enter your code",
-  "otpSubtitle": "We sent a 6-digit code to {target}.",
+  "otpSubtitle": "Your {digits}-digit code was sent to {target}.",
   "@otpSubtitle": {
     "placeholders": {
       "target": {
         "type": "String"
+      },
+      "digits": {
+        "type": "int"
       }
     }
   },
-  "otpCodeField": "6-digit code",
+  "otpCodeField": "{digits}-digit code",
   "otpVerify": "Verify and continue",
   "otpInvalidCode": "That code isn't right or has expired.",
   "otpResend": "Resend code",
@@ -460,7 +483,7 @@
   "whoCanSee": "Who can see it",
   "whoCanSeeBody": "Your name and the reports you publish are public. Everything else in your profile is private.",
   "yourControl": "Your control",
-  "yourControlBody": "Edit or clear any detail in Account. Delete Account removes your profile and sign-in.",
+  "yourControlBody": "Edit or clear any detail in Account. Delete Account schedules removal after 14 or 30 days. You can cancel before the deadline.",
   "servicesWeUse": "Services we use",
   "servicesWeUseBody": "Google (sign-in), Supabase (secure database), OpenStreetMap (maps and address search), Open-Meteo (weather).",
   "developedBy": "Developed and managed by",
@@ -743,5 +766,13 @@
   "sponsored": "Sponsored",
   "adCreateFailed": "Couldn't create the ad. Check the details and try again.",
   "submittedEventMsg": "Thanks. Your event was sent for review and will appear once approved.",
-  "submittedJobMsg": "Thanks. Your job post was sent for review and will appear once approved."
+  "submittedJobMsg": "Thanks. Your job post was sent for review and will appear once approved.",
+  "@otpCodeField": {
+    "placeholders": {
+      "digits": {
+        "type": "int"
+      }
+    }
+  },
+  "otherSignInMethods": "Other sign-in methods"
 }

@@ -8,6 +8,7 @@
 // from Firebase console > Project settings > Service accounts). Without the latter the function does nothing.
 // Auth: pg_cron/pg_net sends  x-cron-secret.  Deployed with --no-verify-jwt.
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+import { isUnregisteredToken } from '../_shared/fcm.ts';
 
 const json = (status: number, body: unknown) =>
   new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
@@ -55,6 +56,7 @@ async function accessToken(sa: ServiceAccount): Promise<string | null> {
   const res = await fetch('https://oauth2.googleapis.com/token', {
     method: 'POST',
     headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    signal: AbortSignal.timeout(10000),
     body: new URLSearchParams({ grant_type: 'urn:ietf:params:oauth:grant-type:jwt-bearer', assertion: `${unsigned}.${b64url(sig)}` }),
   });
   if (!res.ok) return null;
@@ -101,7 +103,7 @@ Deno.serve(async (req) => {
   const targets: { token: string; lang: string }[] = tokens ?? [];
   if (targets.length === 0) return json(200, { sent: 0, reason: 'no_recipients' });
 
-  const access = await accessToken(sa);
+  const access = await accessToken(sa).catch(() => null);
   if (!access) return json(502, { error: 'fcm_auth_failed' });
 
   // 3. deliver (20 at a time)
@@ -115,6 +117,7 @@ Deno.serve(async (req) => {
       try {
         const res = await fetch(endpoint, {
           method: 'POST',
+          signal: AbortSignal.timeout(10000),
           headers: { Authorization: `Bearer ${access}`, 'Content-Type': 'application/json' },
           body: JSON.stringify({
             message: {
@@ -129,8 +132,8 @@ Deno.serve(async (req) => {
           sent++;
         } else {
           failed++;
-          const status = (await res.json().catch(() => ({})))?.error?.status;
-          if (res.status === 404 || status === 'UNREGISTERED' || status === 'INVALID_ARGUMENT') dead.push(t.token);
+          const error = await res.json().catch(() => ({}));
+          if (isUnregisteredToken(error)) dead.push(t.token);
         }
       } catch {
         failed++;
