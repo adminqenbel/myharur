@@ -5,11 +5,12 @@ import 'package:package_info_plus/package_info_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../models/ui_runtime_config.dart';
 import 'supabase_config.dart';
+import '../widgets/ui_runtime_scope.dart';
 
 /// Public presentation data, never credentials or executable code.
 class UiRuntimeService extends ChangeNotifier {
   static final instance = UiRuntimeService();
-  static const cacheKey = 'ui_runtime_v1';
+  static const cacheKey = 'ui_runtime_v2';
   final Future<Map<String, dynamic>?> Function()? fetch;
   UiRuntimeService({this.fetch});
 
@@ -24,7 +25,9 @@ class UiRuntimeService extends ChangeNotifier {
     try {
       _build =
           build ?? int.parse((await PackageInfo.fromPlatform()).buildNumber);
-      final saved = (await SharedPreferences.getInstance()).getString(cacheKey);
+      final prefs = await SharedPreferences.getInstance();
+      final saved =
+          prefs.getString(cacheKey) ?? prefs.getString('ui_runtime_v1');
       if (saved != null &&
           utf8.encode(saved).length <= UiRuntimeConfig.maxBytes + 1024) {
         _current = UiRuntimeSnapshot.parse(jsonDecode(saved), _build);
@@ -54,8 +57,11 @@ class UiRuntimeService extends ChangeNotifier {
           .timeout(const Duration(seconds: 6));
       if (row == null) return false;
       final next = UiRuntimeSnapshot.parse(row, _build);
-      if (next.revision < _current.revision) return false;
-      if (next.revision == _current.revision) return true;
+      if (next.config.schema < _current.config.schema) return false;
+      if (next.config.schema == _current.config.schema) {
+        if (next.revision < _current.revision) return false;
+        if (next.revision == _current.revision) return true;
+      }
       _current = next;
       notifyListeners();
       try {
@@ -71,6 +77,16 @@ class UiRuntimeService extends ChangeNotifier {
   Future<Map<String, dynamic>?> _fetch() async {
     final client = SupabaseConfig.client;
     if (client == null) return null;
+    if (_build >= 16) {
+      try {
+        final row = await client
+            .from('ui_runtime_config_v2')
+            .select('revision,min_build,document')
+            .eq('id', 1)
+            .maybeSingle();
+        if (row != null) return row;
+      } catch (_) {/* Retain cache or use the compatible home channel. */}
+    }
     return await client
         .from('ui_runtime_config')
         .select('revision,min_build,document')
@@ -121,5 +137,5 @@ class _UiRuntimeHostState extends State<UiRuntimeHost>
   }
 
   @override
-  Widget build(BuildContext context) => widget.child;
+  Widget build(BuildContext context) => UiRuntimeScope(child: widget.child);
 }

@@ -5,6 +5,7 @@ import '../../core/l10n/locale_controller.dart';
 import '../../core/services/auth_service.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/ui.dart';
+import '../../core/widgets/ui_runtime_scope.dart';
 import 'otp_code_input.dart';
 
 // ==============================================================================
@@ -69,6 +70,7 @@ class _OtpSignInPageState extends State<OtpSignInPage> {
       : _identifier.text.trim();
 
   Future<void> _send() async {
+    if (UiRuntimeScope.isPreview(context)) return;
     final raw = _identifierValue;
     setState(() {
       _busy = true;
@@ -90,6 +92,7 @@ class _OtpSignInPageState extends State<OtpSignInPage> {
   }
 
   Future<void> _resend() async {
+    if (UiRuntimeScope.isPreview(context)) return;
     if (_cooldown > 0 || _busy) return;
     setState(() {
       _busy = true;
@@ -111,6 +114,7 @@ class _OtpSignInPageState extends State<OtpSignInPage> {
   }
 
   Future<void> _verify() async {
+    if (UiRuntimeScope.isPreview(context)) return;
     final t = context.t;
     setState(() {
       _busy = true;
@@ -138,18 +142,36 @@ class _OtpSignInPageState extends State<OtpSignInPage> {
   @override
   Widget build(BuildContext context) {
     final t = context.t;
+    final ui = UiRuntimeScope.screen(context, 'login');
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(backgroundColor: AppColors.background, elevation: 0),
       body: SafeArea(
         child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
+          padding: EdgeInsets.fromLTRB(
+              ui.compact ? 16 : 24, 8, ui.compact ? 16 : 24, 24),
           child: AnimatedSwitcher(
             duration: const Duration(milliseconds: 200),
             child: Column(
               key: ValueKey(_step),
               crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: _step == 0 ? _identifierStep(t) : _codeStep(t),
+              children: [
+                RuntimeScreenBlocks(config: ui, children: {
+                  'intro': Text(
+                      ui.label(
+                          context,
+                          widget.isPhone ? 'phone_title' : 'email_title',
+                          widget.isPhone
+                              ? t.continueWithPhone
+                              : t.continueWithEmail),
+                      textAlign: ui.textAlign,
+                      style: AppTextStyles.title2),
+                  'methods': Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: _step == 0 ? _identifierStep(t) : _codeStep(t)),
+                  'notice': RuntimeScreenNotice(config: ui),
+                })
+              ],
             ),
           ),
         ),
@@ -158,12 +180,9 @@ class _OtpSignInPageState extends State<OtpSignInPage> {
   }
 
   List<Widget> _identifierStep(AppLocalizations t) => [
-        Text(widget.isPhone ? t.continueWithPhone : t.continueWithEmail,
-            style: AppTextStyles.title2),
-        const SizedBox(height: 18),
         TextField(
           controller: _identifier,
-          autofocus: true,
+          autofocus: !UiRuntimeScope.isPreview(context),
           keyboardType:
               widget.isPhone ? TextInputType.phone : TextInputType.emailAddress,
           autocorrect: false,
@@ -190,7 +209,11 @@ class _OtpSignInPageState extends State<OtpSignInPage> {
                   style: AppTextStyles.footnote
                       .copyWith(color: AppColors.danger))),
         const SizedBox(height: 18),
-        PrimaryButton(label: t.continueLabel, loading: _busy, onPressed: _send),
+        PrimaryButton(
+            color: UiRuntimeScope.screen(context, 'login').color,
+            label: t.continueLabel,
+            loading: _busy,
+            onPressed: _send),
       ];
 
   List<Widget> _codeStep(AppLocalizations t) => [
@@ -215,6 +238,7 @@ class _OtpSignInPageState extends State<OtpSignInPage> {
                       .copyWith(color: AppColors.danger))),
         const SizedBox(height: 18),
         PrimaryButton(
+            color: UiRuntimeScope.screen(context, 'login').color,
             label: t.otpVerify,
             loading: _busy,
             onPressed: _busy ? null : _verify),

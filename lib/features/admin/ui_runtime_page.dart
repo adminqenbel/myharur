@@ -3,7 +3,9 @@ import '../../core/l10n/locale_controller.dart';
 import '../../core/models/ui_runtime_config.dart';
 import '../../core/services/supabase_config.dart';
 import '../../core/services/ui_runtime_service.dart';
-import '../home/home_page.dart';
+import '../../core/models/ui_screen_config.dart';
+import 'ui_screen_editor.dart';
+import 'ui_runtime_preview.dart';
 
 /// Local drafts never affect other users until the server authorizes Publish.
 class UiRuntimePage extends StatefulWidget {
@@ -14,6 +16,8 @@ class UiRuntimePage extends StatefulWidget {
 
 class _UiRuntimePageState extends State<UiRuntimePage> {
   late List<UiBlock> _blocks;
+  late Map<String, UiScreenConfig> _screens;
+  String _screen = 'home';
   bool _compact = false;
   bool _busy = true;
   int _revision = 0;
@@ -33,20 +37,25 @@ class _UiRuntimePageState extends State<UiRuntimePage> {
 
   void _setDraft(UiRuntimeConfig config) {
     _blocks = config.blocks.toList();
+    _screens = {
+      for (final name in UiScreenConfig.names) name: config.screen(name)
+    };
     _compact = config.compact;
   }
 
   UiRuntimeConfig _validated() => UiRuntimeConfig.parse(
-      UiRuntimeConfig(compact: _compact, blocks: _blocks).toJson());
+      UiRuntimeConfig(compact: _compact, blocks: _blocks, screens: _screens)
+          .toJson());
 
   Future<void> _load() async {
-    final ok = await UiRuntimeService.instance.refresh(force: true);
+    final fetched = await UiRuntimeService.instance.refresh(force: true);
+    final ok = fetched && UiRuntimeService.instance.current.config.schema == 2;
     List<Map<String, dynamic>> history = [];
     try {
       final client = SupabaseConfig.client;
       if (client != null) {
         history = await client
-            .from('ui_runtime_history')
+            .from('ui_runtime_history_v2')
             .select('revision,document,note,created_at')
             .order('revision', ascending: false)
             .limit(10);
@@ -100,7 +109,7 @@ class _UiRuntimePageState extends State<UiRuntimePage> {
     try {
       final client = SupabaseConfig.client;
       if (client == null) throw StateError('Offline');
-      await client.rpc('publish_ui_runtime', params: {
+      await client.rpc('publish_ui_runtime_v2', params: {
         'p_expected_revision': _revision,
         'p_document': config.toJson(),
         'p_note': 'Published from MyHarur UI editor',
@@ -243,11 +252,7 @@ class _UiRuntimePageState extends State<UiRuntimePage> {
     try {
       final config = _validated();
       Navigator.of(context).push(MaterialPageRoute(
-          builder: (_) => Scaffold(
-                appBar: AppBar(
-                    title: Text(tr('Draft preview', 'வரைவு முன்னோட்டம்'))),
-                body: HomePage(runtimeOverride: config),
-              )));
+          builder: (_) => UiRuntimePreview(config: config, screen: _screen)));
     } on FormatException catch (e) {
       setState(() => _error = e.message);
     }
@@ -272,11 +277,11 @@ class _UiRuntimePageState extends State<UiRuntimePage> {
                 padding: const EdgeInsets.all(16),
                 children: [
                   Text(tr(
-                      'Published revision $_revision · UI schema 1 · Build 15+',
-                      'வெளியீடு $_revision · திரை அமைப்பு 1 · Build 15+')),
+                      'Published revision $_revision · UI schema 2 · Build 16+',
+                      'வெளியீடு $_revision · திரை அமைப்பு 2 · Build 16+')),
                   const SizedBox(height: 8),
                   Text(tr(
-                      'Reorder, hide or rename home sections. Blank titles use the app translation. '
+                      'Design home, login, onboarding and account pages. Blank text uses native translations. '
                           'Events and Jobs still require their feature switches. Drafts stay on this screen until published.',
                       'முகப்புப் பகுதிகளை மாற்றி அமைக்கலாம். காலித் தலைப்புக்கு இயல்பான மொழிபெயர்ப்பு பயன்படும். வெளியிடும் வரை வரைவு இங்கே மட்டுமே இருக்கும்.')),
                   if (_error != null)
@@ -289,75 +294,98 @@ class _UiRuntimePageState extends State<UiRuntimePage> {
                     Padding(
                         padding: const EdgeInsets.symmetric(vertical: 12),
                         child: Text(_status!)),
-                  SwitchListTile(
-                      title: Text(tr('Compact spacing', 'குறைந்த இடைவெளி')),
-                      value: _compact,
-                      onChanged: (v) => setState(() {
-                            _compact = v;
-                            _status = null;
-                          })),
-                  ReorderableListView.builder(
-                      shrinkWrap: true,
-                      physics: const NeverScrollableScrollPhysics(),
-                      itemCount: _blocks.length,
-                      onReorderItem: (oldIndex, newIndex) => setState(() {
-                            _blocks.insert(
-                                newIndex, _blocks.removeAt(oldIndex));
-                            _status = null;
-                          }),
-                      itemBuilder: (ctx, i) {
-                        final b = _blocks[i];
-                        return ListTile(
-                            key: ValueKey(b.id),
-                            contentPadding: const EdgeInsets.only(right: 44),
-                            leading: Switch(
-                                value: b.visible,
-                                onChanged: (v) => setState(() {
-                                      _blocks[i] = UiBlock(
-                                          id: b.id,
-                                          type: b.type,
-                                          visible: v,
-                                          title: b.title,
-                                          body: b.body,
-                                          tone: b.tone,
-                                          action: b.action,
-                                          shortcuts: b.shortcuts);
-                                      _status = null;
-                                    })),
-                            trailing: ['notice', 'shortcuts'].contains(b.type)
-                                ? IconButton(
-                                    tooltip:
-                                        tr('Remove block', 'பகுதியை நீக்கு'),
-                                    icon: const Icon(Icons.delete_outline),
-                                    onPressed: () => setState(() {
-                                          _blocks.removeAt(i);
-                                          _status = null;
-                                        }))
-                                : null,
-                            title: Text(b.type),
-                            subtitle: Text(b.title['en'] ?? b.id),
-                            onTap: () => _edit(i));
+                  const SizedBox(height: 12),
+                  DropdownButtonFormField<String>(
+                      initialValue: _screen,
+                      decoration:
+                          const InputDecoration(labelText: 'Screen to design'),
+                      items: [
+                        for (final name in ['home', ...UiScreenConfig.names])
+                          DropdownMenuItem(value: name, child: Text(name))
+                      ],
+                      onChanged: (name) {
+                        if (name != null) setState(() => _screen = name);
                       }),
-                  Wrap(spacing: 8, children: [
-                    for (final type in ['notice', 'shortcuts'])
-                      OutlinedButton(
-                          onPressed: _blocks.length >= 12
-                              ? null
-                              : () => setState(() {
-                                    _blocks.add(UiBlock(
-                                        id:
-                                            '${type}_${DateTime.now().microsecondsSinceEpoch}',
-                                        type: type,
-                                        title: type == 'notice'
-                                            ? {'en': 'Announcement'}
-                                            : {},
-                                        shortcuts: type == 'shortcuts'
-                                            ? ['news', 'weather']
-                                            : []));
-                                    _status = null;
-                                  }),
-                          child: Text('+ $type')),
-                  ]),
+                  const SizedBox(height: 16),
+                  if (_screen != 'home')
+                    UiScreenEditor(
+                        key: ValueKey(_screen),
+                        config: _screens[_screen]!,
+                        onChanged: (config) => setState(() {
+                              _screens[_screen] = config;
+                              _status = null;
+                            }))
+                  else ...[
+                    SwitchListTile(
+                        title: Text(tr('Compact spacing', 'குறைந்த இடைவெளி')),
+                        value: _compact,
+                        onChanged: (v) => setState(() {
+                              _compact = v;
+                              _status = null;
+                            })),
+                    ReorderableListView.builder(
+                        shrinkWrap: true,
+                        physics: const NeverScrollableScrollPhysics(),
+                        itemCount: _blocks.length,
+                        onReorderItem: (oldIndex, newIndex) => setState(() {
+                              _blocks.insert(
+                                  newIndex, _blocks.removeAt(oldIndex));
+                              _status = null;
+                            }),
+                        itemBuilder: (ctx, i) {
+                          final b = _blocks[i];
+                          return ListTile(
+                              key: ValueKey(b.id),
+                              contentPadding: const EdgeInsets.only(right: 44),
+                              leading: Switch(
+                                  value: b.visible,
+                                  onChanged: (v) => setState(() {
+                                        _blocks[i] = UiBlock(
+                                            id: b.id,
+                                            type: b.type,
+                                            visible: v,
+                                            title: b.title,
+                                            body: b.body,
+                                            tone: b.tone,
+                                            action: b.action,
+                                            shortcuts: b.shortcuts);
+                                        _status = null;
+                                      })),
+                              trailing: ['notice', 'shortcuts'].contains(b.type)
+                                  ? IconButton(
+                                      tooltip:
+                                          tr('Remove block', 'பகுதியை நீக்கு'),
+                                      icon: const Icon(Icons.delete_outline),
+                                      onPressed: () => setState(() {
+                                            _blocks.removeAt(i);
+                                            _status = null;
+                                          }))
+                                  : null,
+                              title: Text(b.type),
+                              subtitle: Text(b.title['en'] ?? b.id),
+                              onTap: () => _edit(i));
+                        }),
+                    Wrap(spacing: 8, children: [
+                      for (final type in ['notice', 'shortcuts'])
+                        OutlinedButton(
+                            onPressed: _blocks.length >= 12
+                                ? null
+                                : () => setState(() {
+                                      _blocks.add(UiBlock(
+                                          id:
+                                              '${type}_${DateTime.now().microsecondsSinceEpoch}',
+                                          type: type,
+                                          title: type == 'notice'
+                                              ? {'en': 'Announcement'}
+                                              : {},
+                                          shortcuts: type == 'shortcuts'
+                                              ? ['news', 'weather']
+                                              : []));
+                                      _status = null;
+                                    }),
+                            child: Text('+ $type')),
+                    ]),
+                  ],
                   const SizedBox(height: 16),
                   Row(children: [
                     Expanded(

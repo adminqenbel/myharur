@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'ui_screen_config.dart';
 
 /// Versioned, declarative UI only. No scripts, URLs, queries or permissions.
 class UiRuntimeConfig {
@@ -16,11 +17,19 @@ class UiRuntimeConfig {
     'shortcuts',
   };
   static const actions = {'home', 'news', 'weather', 'reports', 'account'};
+  final Map<String, UiScreenConfig>? screens;
+  int get schema => screens == null ? 1 : 2;
+  UiScreenConfig screen(String name) =>
+      screens?[name] ?? UiScreenConfig.defaults(name);
   final bool compact;
   final List<UiBlock> blocks;
 
-  UiRuntimeConfig({this.compact = false, required List<UiBlock> blocks})
-      : blocks = List.unmodifiable(blocks);
+  UiRuntimeConfig(
+      {this.compact = false,
+      required List<UiBlock> blocks,
+      Map<String, UiScreenConfig>? screens})
+      : blocks = List.unmodifiable(blocks),
+        screens = screens == null ? null : Map.unmodifiable(screens);
 
   static UiRuntimeConfig get defaults => UiRuntimeConfig(blocks: [
         for (final type in [
@@ -39,8 +48,9 @@ class UiRuntimeConfig {
         value is! Map<String, dynamic>) {
       throw const FormatException('UI document is invalid or too large');
     }
-    _keys(value, {'schema', 'density', 'blocks'});
-    if (value['schema'] != schemaVersion ||
+    _keys(value,
+        {'schema', 'density', 'blocks', if (value['schema'] == 2) 'screens'});
+    if (![1, 2].contains(value['schema']) ||
         !['comfortable', 'compact'].contains(value['density'])) {
       throw const FormatException('Unsupported UI schema or density');
     }
@@ -63,12 +73,29 @@ class UiRuntimeConfig {
       throw const FormatException(
           'Keep at least one main content section visible');
     }
+    Map<String, UiScreenConfig>? screens;
+    if (value['schema'] == 2) {
+      final rawScreens = value['screens'];
+      if (rawScreens is! Map<String, dynamic> ||
+          rawScreens.length != 3 ||
+          !rawScreens.keys.every(UiScreenConfig.names.contains)) {
+        throw const FormatException('All three screen contracts are required');
+      }
+      screens = {
+        for (final name in UiScreenConfig.names)
+          name: UiScreenConfig.parse(name, rawScreens[name])
+      };
+    }
     return UiRuntimeConfig(
-        compact: value['density'] == 'compact', blocks: blocks);
+        screens: screens,
+        compact: value['density'] == 'compact',
+        blocks: blocks);
   }
 
   Map<String, dynamic> toJson() => {
-        'schema': schemaVersion,
+        'schema': schema,
+        if (screens != null)
+          'screens': screens!.map((k, v) => MapEntry(k, v.toJson())),
         'density': compact ? 'compact' : 'comfortable',
         'blocks': blocks.map((b) => b.toJson()).toList(),
       };
@@ -202,8 +229,11 @@ class UiRuntimeSnapshot {
         minBuild > build) {
       throw const FormatException('Incompatible UI release');
     }
-    return UiRuntimeSnapshot(
-        revision, minBuild, UiRuntimeConfig.parse(row['document']));
+    final config = UiRuntimeConfig.parse(row['document']);
+    if (config.schema == 2 && (build < 16 || minBuild < 16)) {
+      throw const FormatException('Screen runtime requires build 16');
+    }
+    return UiRuntimeSnapshot(revision, minBuild, config);
   }
 
   Map<String, dynamic> toJson() => {

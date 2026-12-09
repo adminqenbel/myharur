@@ -1,0 +1,100 @@
+{
+  "schema": 2,
+  "density": "comfortable",
+  "blocks": [
+    {
+      "id": "weather",
+      "type": "weather",
+      "visible": true
+    },
+    {
+      "id": "reports",
+      "type": "reports",
+      "visible": true
+    },
+    {
+      "id": "sponsored",
+      "type": "sponsored",
+      "visible": true
+    },
+    {
+      "id": "events",
+      "type": "events",
+      "visible": true
+    },
+    {
+      "id": "jobs",
+      "type": "jobs",
+      "visible": true
+    },
+    {
+      "id": "news",
+      "type": "news",
+      "visible": true
+    }
+  ],
+  "screens": {
+    "login": {
+      "order": [
+        "brand",
+        "intro",
+        "methods",
+        "guest",
+        "notice",
+        "footer"
+      ],
+      "hidden": [
+        "notice"
+      ],
+      "density": "comfortable",
+      "surface": "plain",
+      "alignment": "start",
+      "accent": "blue",
+      "copy": {},
+      "method_order": [
+        "google",
+        "email",
+        "other"
+      ]
+    },
+    "onboarding": {
+      "order": [
+        "heading",
+        "notice",
+        "form"
+      ],
+      "hidden": [
+        "notice"
+      ],
+      "density": "comfortable",
+      "surface": "plain",
+      "alignment": "start",
+      "accent": "blue",
+      "copy": {}
+    },
+    "account": {
+      "order": [
+        "identity",
+        "privacy",
+        "staff",
+        "profile",
+        "preferences",
+        "signin",
+        "safety",
+        "support",
+        "switcher",
+        "session",
+        "notice",
+        "footer"
+      ],
+      "hidden": [
+        "notice"
+      ],
+      "density": "comfortable",
+      "surface": "plain",
+      "alignment": "start",
+      "accent": "blue",
+      "copy": {}
+    }
+  }
+}

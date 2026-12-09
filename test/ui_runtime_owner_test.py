@@ -26,10 +26,17 @@ class PublisherTests(unittest.TestCase):
         return captured[0]
 
     def test_validation_is_read_only(self):
-        sql = self.invoke('--file', str(Path(__file__).parents[1] / 'design/ui-runtime/home.json'))
+        sql = self.invoke('--file', str(Path(__file__).parents[1] / 'design/ui-runtime/app.json'))
         self.assertIn('draft_valid', sql)
+        self.assertIn('public.ui_runtime_config_v2', sql)
         self.assertNotIn('update public.', sql)
         self.assertNotIn('insert into', sql)
+
+    def test_legacy_channel_is_explicit_and_isolated(self):
+        sql = self.invoke('--channel', '1', '--restore-revision', '1', '--publish', '--expected-revision', '2')
+        self.assertIn('update public.ui_runtime_config set', sql)
+        self.assertIn('public.ui_runtime_history where', sql)
+        self.assertNotIn('_v2', sql)
 
     def test_publish_requires_an_exact_revision(self):
         with patch.object(sys, 'argv', ['publisher', '--cli', 'supabase', '--restore-revision', '1', '--publish']), patch.object(publisher.subprocess, 'run') as run:

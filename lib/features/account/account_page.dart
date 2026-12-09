@@ -6,6 +6,7 @@ import '../../core/services/account_store.dart';
 import '../../core/services/auth_service.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/ui.dart';
+import '../../core/widgets/ui_runtime_scope.dart';
 import '../admin/admin_panel_page.dart';
 import '../common/language_switch.dart';
 import '../help/help_page.dart';
@@ -123,38 +124,68 @@ class _AccountPageState extends State<AccountPage> {
       listenable: Listenable.merge([AuthNotifier.instance, AuthService.mfa]),
       builder: (context, _) {
         final t = context.t;
+        final ui = UiRuntimeScope.screen(context, 'account');
         final p = AuthService.currentProfile;
-        final email = p.email.isNotEmpty ? p.email : (AuthService.currentUser?.email ?? '');
+        final email = p.email.isNotEmpty
+            ? p.email
+            : (AuthService.currentUser?.email ?? '');
         final google = AuthService.hasGoogleIdentity;
         final mfa = AuthService.mfa.value;
-        final mfaOn = mfa == MfaStatus.satisfied || mfa == MfaStatus.needsChallenge;
+        final mfaOn =
+            mfa == MfaStatus.satisfied || mfa == MfaStatus.needsChallenge;
 
         String value(String v) => v.isEmpty ? t.notSet : v;
 
         return CustomScrollView(
           slivers: [
-            LargeTitleSliver(title: t.accountTitle),
+            LargeTitleSliver(title: ui.label(context, 'title', t.accountTitle)),
             refreshSliver(_refresh),
-            SliverList.list(children: [
-              // Google profile
-              Padding(
-                padding: const EdgeInsets.fromLTRB(AppSpacing.gutter, 4, AppSpacing.gutter, 14),
+            SliverToBoxAdapter(
+                child: RuntimeScreenBlocks(config: ui, children: {
+              'identity': Padding(
+                padding: const EdgeInsets.fromLTRB(
+                    AppSpacing.gutter, 4, AppSpacing.gutter, 14),
                 child: AppCard(
                   padding: const EdgeInsets.all(18),
                   child: Row(
                     children: [
-                      Avatar(url: AuthService.avatarUrl, name: p.fullName, size: 68),
+                      Avatar(
+                          url: AuthService.avatarUrl,
+                          name: p.fullName,
+                          size: 68),
                       const SizedBox(width: 16),
                       Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text(p.fullName, style: AppTextStyles.title3, maxLines: 1, overflow: TextOverflow.ellipsis),
-                            if (email.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 2), child: Text(email, style: AppTextStyles.footnote, maxLines: 1, overflow: TextOverflow.ellipsis)),
+                            Text(p.fullName,
+                                style: AppTextStyles.title3,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis),
+                            if (email.isNotEmpty)
+                              Padding(
+                                  padding: const EdgeInsets.only(top: 2),
+                                  child: Text(email,
+                                      style: AppTextStyles.footnote,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis)),
                             const SizedBox(height: 8),
                             Wrap(spacing: 6, runSpacing: 6, children: [
-                              Tag(label: _roleName(t, p), color: p.isSuperAdmin ? AppColors.weatherRed : (p.isStaff ? AppColors.govt : AppColors.primary), icon: p.isStaff ? Icons.shield_rounded : null),
-                              Tag(label: google ? 'Google' : 'Email', color: AppColors.tertiaryLabel, icon: google ? Icons.verified_user_rounded : Icons.mail_rounded),
+                              Tag(
+                                  label: _roleName(t, p),
+                                  color: p.isSuperAdmin
+                                      ? AppColors.weatherRed
+                                      : (p.isStaff
+                                          ? AppColors.govt
+                                          : AppColors.primary),
+                                  icon:
+                                      p.isStaff ? Icons.shield_rounded : null),
+                              Tag(
+                                  label: google ? 'Google' : 'Email',
+                                  color: AppColors.tertiaryLabel,
+                                  icon: google
+                                      ? Icons.verified_user_rounded
+                                      : Icons.mail_rounded),
                             ]),
                           ],
                         ),
@@ -163,12 +194,12 @@ class _AccountPageState extends State<AccountPage> {
                   ),
                 ),
               ),
-
-              // Security by QenShar
-              Padding(
-                padding: const EdgeInsets.fromLTRB(AppSpacing.gutter, 0, AppSpacing.gutter, 22),
+              'privacy': Padding(
+                padding: const EdgeInsets.fromLTRB(
+                    AppSpacing.gutter, 0, AppSpacing.gutter, 22),
                 child: AppCard(
-                  onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const PrivacyPage())),
+                  onTap: () => Navigator.of(context).push(
+                      MaterialPageRoute(builder: (_) => const PrivacyPage())),
                   padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
                   child: Row(
                     children: [
@@ -176,8 +207,12 @@ class _AccountPageState extends State<AccountPage> {
                         width: 64,
                         height: 52,
                         alignment: Alignment.center,
-                        decoration: ShapeDecoration(color: AppColors.background, shape: squircle(14)),
-                        child: Image.asset('assets/brand/qenshar.png', height: 40, fit: BoxFit.contain, semanticLabel: 'QenShar'),
+                        decoration: ShapeDecoration(
+                            color: AppColors.background, shape: squircle(14)),
+                        child: Image.asset('assets/brand/qenshar.png',
+                            height: 40,
+                            fit: BoxFit.contain,
+                            semanticLabel: 'QenShar'),
                       ),
                       const SizedBox(width: 14),
                       Expanded(
@@ -189,14 +224,15 @@ class _AccountPageState extends State<AccountPage> {
                           ],
                         ),
                       ),
-                      const Icon(Icons.chevron_right_rounded, color: AppColors.quaternaryLabel),
+                      const Icon(Icons.chevron_right_rounded,
+                          color: AppColors.quaternaryLabel),
                     ],
                   ),
                 ),
               ),
-
               if (p.isAdmin)
-                GroupedSection(
+                'staff': GroupedSection(
+                  margin: EdgeInsets.fromLTRB(16, 0, 16, ui.compact ? 8 : 22),
                   header: t.staffTools,
                   dividerIndent: 58,
                   children: [
@@ -205,34 +241,55 @@ class _AccountPageState extends State<AccountPage> {
                       iconColor: AppColors.govt,
                       title: t.adminPanel,
                       chevron: true,
-                      onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const AdminPanelPage())),
+                      onTap: () => Navigator.of(context).push(MaterialPageRoute(
+                          builder: (_) => const AdminPanelPage())),
                     ),
                   ],
                 ),
-
-              GroupedSection(
-                header: t.profileSection,
+              'profile': GroupedSection(
+                margin: EdgeInsets.fromLTRB(16, 0, 16, ui.compact ? 8 : 22),
+                header: ui.label(context, 'profile_title', t.profileSection),
                 children: [
-                  GroupedRow(title: t.username, value: p.username.startsWith('@') ? p.username : '@${p.username}'),
+                  GroupedRow(
+                      title: t.username,
+                      value: p.username.startsWith('@')
+                          ? p.username
+                          : '@${p.username}'),
                   GroupedRow(title: t.memberId, value: p.mmid),
                   GroupedRow(title: t.phone, value: value(p.phone)),
                   GroupedRow(title: t.bloodGroup, value: value(p.bloodGroup)),
-                  GroupedRow(title: t.address, value: p.address == null ? t.notSet : p.address!.label, chevron: true, onTap: _editAddress),
+                  GroupedRow(
+                      title: t.address,
+                      value: p.address == null ? t.notSet : p.address!.label,
+                      chevron: true,
+                      onTap: _editAddress),
                   GroupedRow(
                     title: t.emergencyContact,
-                    value: p.emergencyContactName.isEmpty && p.emergencyContactPhone.isEmpty ? t.notSet : [p.emergencyContactName, p.emergencyContactPhone].where((s) => s.isNotEmpty).join(' · '),
+                    value: p.emergencyContactName.isEmpty &&
+                            p.emergencyContactPhone.isEmpty
+                        ? t.notSet
+                        : [p.emergencyContactName, p.emergencyContactPhone]
+                            .where((s) => s.isNotEmpty)
+                            .join(' · '),
                   ),
-                  GroupedRow(title: t.editProfile, titleColor: AppColors.primary, onTap: _editProfile),
+                  GroupedRow(
+                      title: t.editProfile,
+                      titleColor: AppColors.primary,
+                      onTap: _editProfile),
                 ],
               ),
-
-              GroupedSection(
-                header: t.preferences,
-                children: [GroupedRow(title: t.language, trailing: const LanguageSwitch(width: 168))],
+              'preferences': GroupedSection(
+                margin: EdgeInsets.fromLTRB(16, 0, 16, ui.compact ? 8 : 22),
+                header: ui.label(context, 'preferences_title', t.preferences),
+                children: [
+                  GroupedRow(
+                      title: t.language,
+                      trailing: const LanguageSwitch(width: 168))
+                ],
               ),
-
-              GroupedSection(
-                header: t.signInSection,
+              'signin': GroupedSection(
+                margin: EdgeInsets.fromLTRB(16, 0, 16, ui.compact ? 8 : 22),
+                header: ui.label(context, 'signin_title', t.signInSection),
                 dividerIndent: 58,
                 children: [
                   GroupedRow(
@@ -246,27 +303,38 @@ class _AccountPageState extends State<AccountPage> {
                   ),
                   GroupedRow(
                     icon: Icons.sms_outlined,
-                    iconColor: p.phoneVerified ? AppColors.success : AppColors.tertiaryLabel,
+                    iconColor: p.phoneVerified
+                        ? AppColors.success
+                        : AppColors.tertiaryLabel,
                     title: t.addPhoneSignIn,
                     subtitle: t.addPhoneSignInSub,
                     value: p.phoneVerified ? '✓' : null,
                     chevron: !p.phoneVerified,
-                    onTap: p.phoneVerified ? null : () => showPhoneSignInSheet(context),
+                    onTap: p.phoneVerified
+                        ? null
+                        : () => showPhoneSignInSheet(context),
                   ),
                   GroupedRow(
                     icon: Icons.shield_rounded,
-                    iconColor: mfaOn ? AppColors.success : (p.requiresMfa ? AppColors.danger : AppColors.tertiaryLabel),
+                    iconColor: mfaOn
+                        ? AppColors.success
+                        : (p.requiresMfa
+                            ? AppColors.danger
+                            : AppColors.tertiaryLabel),
                     title: t.mfaTitle,
                     subtitle: p.requiresMfa ? t.mfaRequired : null,
                     value: mfaOn ? t.mfaEnabled : t.notSet,
                     chevron: !mfaOn,
-                    onTap: mfaOn ? null : () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const MfaEnrollPage())),
+                    onTap: mfaOn
+                        ? null
+                        : () => Navigator.of(context).push(MaterialPageRoute(
+                            builder: (_) => const MfaEnrollPage())),
                   ),
                 ],
               ),
-
-              GroupedSection(
-                header: t.safetySection,
+              'safety': GroupedSection(
+                margin: EdgeInsets.fromLTRB(16, 0, 16, ui.compact ? 8 : 22),
+                header: ui.label(context, 'safety_title', t.safetySection),
                 dividerIndent: 58,
                 children: [
                   GroupedRow(
@@ -275,7 +343,8 @@ class _AccountPageState extends State<AccountPage> {
                     title: t.notifications,
                     subtitle: t.notificationsSub,
                     chevron: true,
-                    onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const NotificationsPage())),
+                    onTap: () => Navigator.of(context).push(MaterialPageRoute(
+                        builder: (_) => const NotificationsPage())),
                   ),
                   GroupedRow(
                     icon: Icons.edit_note_rounded,
@@ -283,7 +352,8 @@ class _AccountPageState extends State<AccountPage> {
                     title: t.myPosts,
                     subtitle: t.myPostsSub,
                     chevron: true,
-                    onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const MyPostsPage())),
+                    onTap: () => Navigator.of(context).push(
+                        MaterialPageRoute(builder: (_) => const MyPostsPage())),
                   ),
                   GroupedRow(
                     icon: Icons.block_rounded,
@@ -291,7 +361,8 @@ class _AccountPageState extends State<AccountPage> {
                     title: t.blockedAuthors,
                     subtitle: t.blockedAuthorsSub,
                     chevron: true,
-                    onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const BlockedAuthorsPage())),
+                    onTap: () => Navigator.of(context).push(MaterialPageRoute(
+                        builder: (_) => const BlockedAuthorsPage())),
                   ),
                   GroupedRow(
                     icon: Icons.bug_report_outlined,
@@ -303,8 +374,11 @@ class _AccountPageState extends State<AccountPage> {
                   ),
                 ],
               ),
-
-              GroupedSection(
+              'support': GroupedSection(
+                header: ui.label(context, 'support_title', '').isEmpty
+                    ? null
+                    : ui.label(context, 'support_title', ''),
+                margin: EdgeInsets.fromLTRB(16, 0, 16, ui.compact ? 8 : 22),
                 dividerIndent: 58,
                 children: [
                   GroupedRow(
@@ -313,20 +387,22 @@ class _AccountPageState extends State<AccountPage> {
                     title: t.supportChat,
                     subtitle: t.supportChatSub,
                     chevron: true,
-                    onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const SupportBotPage())),
+                    onTap: () => Navigator.of(context).push(MaterialPageRoute(
+                        builder: (_) => const SupportBotPage())),
                   ),
                   GroupedRow(
                     icon: Icons.help_outline_rounded,
                     iconColor: AppColors.primary,
                     title: t.helpAndSupport,
                     chevron: true,
-                    onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const HelpPage())),
+                    onTap: () => Navigator.of(context).push(
+                        MaterialPageRoute(builder: (_) => const HelpPage())),
                   ),
                 ],
               ),
-
               if (AccountStore.supported)
-                GroupedSection(
+                'switcher': GroupedSection(
+                  margin: EdgeInsets.fromLTRB(16, 0, 16, ui.compact ? 8 : 22),
                   dividerIndent: 58,
                   children: [
                     GroupedRow(
@@ -339,15 +415,20 @@ class _AccountPageState extends State<AccountPage> {
                     ),
                   ],
                 ),
-
-              GroupedSection(
+              'session': GroupedSection(
+                margin: EdgeInsets.fromLTRB(16, 0, 16, ui.compact ? 8 : 22),
                 children: [
-                  GroupedRow(title: t.signOut, titleColor: AppColors.danger, onTap: _signOut),
-                  GroupedRow(title: t.deleteAccount, titleColor: AppColors.danger, onTap: _deleteAccount),
+                  GroupedRow(
+                      title: t.signOut,
+                      titleColor: AppColors.danger,
+                      onTap: _signOut),
+                  GroupedRow(
+                      title: t.deleteAccount,
+                      titleColor: AppColors.danger,
+                      onTap: _deleteAccount),
                 ],
               ),
-
-              Padding(
+              'footer': Padding(
                 padding: const EdgeInsets.only(top: 4, bottom: 34),
                 child: Column(children: [
                   const Opacity(opacity: 0.9, child: BrandLogo(width: 64)),
@@ -355,7 +436,10 @@ class _AccountPageState extends State<AccountPage> {
                   Text(t.appVersion, style: AppTextStyles.caption2),
                 ]),
               ),
-            ]),
+              'notice': Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  child: RuntimeScreenNotice(config: ui)),
+            })),
           ],
         );
       },

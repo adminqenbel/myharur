@@ -3,6 +3,7 @@ import '../../core/l10n/locale_controller.dart';
 import '../../core/services/auth_service.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/ui.dart';
+import '../../core/widgets/ui_runtime_scope.dart';
 import '../common/language_switch.dart';
 
 // ==============================================================================
@@ -11,7 +12,8 @@ import '../common/language_switch.dart';
 // PENDING_OCCUPATION -> COMPLETE. Ward is NOT part of onboarding (optional, set later).
 // ==============================================================================
 class OnboardingPage extends StatefulWidget {
-  const OnboardingPage({super.key});
+  final int? previewStep;
+  const OnboardingPage({super.key, this.previewStep});
 
   /// The optional password step is offered once per launch, right after the username.
   static bool _passwordOffered = false;
@@ -32,14 +34,25 @@ class _OnboardingPageState extends State<OnboardingPage> {
     return ListenableBuilder(
       listenable: AuthNotifier.instance,
       builder: (context, _) {
+        if (UiRuntimeScope.isPreview(context) && widget.previewStep != null) {
+          return switch (widget.previewStep) {
+            2 => _PasswordStep(onDone: () {}),
+            3 => const _ProfileStep(),
+            4 => const _OccupationStep(),
+            _ => const _UsernameStep(),
+          };
+        }
         final state = AuthService.currentProfile.onboardingState;
         return switch (state) {
           'PENDING_USERNAME' => const _UsernameStep(),
           'PENDING_PROFILE' => OnboardingPage._passwordOffered
               ? const _ProfileStep()
-              : _PasswordStep(onDone: () => setState(() => OnboardingPage._passwordOffered = true)),
+              : _PasswordStep(
+                  onDone: () =>
+                      setState(() => OnboardingPage._passwordOffered = true)),
           'PENDING_OCCUPATION' => const _OccupationStep(),
-          'PENDING_SOURCE' => const _AutoComplete(), // legacy state from an older flow
+          'PENDING_SOURCE' =>
+            const _AutoComplete(), // legacy state from an older flow
           _ => const _UsernameStep(),
         };
       },
@@ -78,61 +91,90 @@ class _StepScaffold extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = context.t;
+    final ui = UiRuntimeScope.screen(context, 'onboarding');
+    final stepName =
+        ['username', 'password', 'profile', 'occupation'][step - 1];
+    final preview = UiRuntimeScope.isPreview(context);
     return Scaffold(
-      backgroundColor: AppColors.background,
-      body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 24),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              const SizedBox(height: 12),
-              Row(
+        backgroundColor: AppColors.background,
+        body: SafeArea(
+          child: Padding(
+            padding: EdgeInsets.symmetric(horizontal: ui.compact ? 16 : 24),
+            child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
+                  const SizedBox(height: 12),
+                  Row(children: [
+                    Expanded(
+                        child: Row(
+                            children: List.generate(
+                                _totalSteps,
+                                (i) => Expanded(
+                                      child: AnimatedContainer(
+                                          duration:
+                                              const Duration(milliseconds: 320),
+                                          height: 4,
+                                          margin: EdgeInsets.only(
+                                              right:
+                                                  i < _totalSteps - 1 ? 6 : 0),
+                                          decoration: BoxDecoration(
+                                              color: i < step
+                                                  ? ui.color
+                                                  : AppColors.separator,
+                                              borderRadius:
+                                                  BorderRadius.circular(2))),
+                                    )))),
+                    const SizedBox(width: 20),
+                    const LanguageSwitch(width: 132),
+                  ]),
+                  SizedBox(height: ui.compact ? 12 : 22),
+                  // Step number and workflow are native, regardless of presentation order.
+                  Text(t.stepOf(step, _totalSteps),
+                      style: AppTextStyles.footnote),
+                  const SizedBox(height: 6),
                   Expanded(
-                    child: Row(
-                      children: List.generate(
-                        _totalSteps,
-                        (i) => Expanded(
-                          child: AnimatedContainer(
-                            duration: const Duration(milliseconds: 320),
-                            curve: Curves.easeOutCubic,
-                            height: 4,
-                            margin: EdgeInsets.only(right: i < _totalSteps - 1 ? 6 : 0),
-                            decoration: BoxDecoration(
-                              color: i < step ? AppColors.primary : AppColors.separator,
-                              borderRadius: BorderRadius.circular(2),
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 20),
-                  const LanguageSwitch(width: 132),
-                ],
-              ),
-              const SizedBox(height: 22),
-              Text(t.stepOf(step, _totalSteps), style: AppTextStyles.footnote),
-              const SizedBox(height: 6),
-              Text(title, style: AppTextStyles.title1),
-              const SizedBox(height: 8),
-              Text(subtitle, style: AppTextStyles.callout.copyWith(color: AppColors.secondaryLabel)),
-              const SizedBox(height: 26),
-              Expanded(child: SingleChildScrollView(keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag, child: content)),
-              if (error != null)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 10),
-                  child: Text(error!, textAlign: TextAlign.center, style: AppTextStyles.footnote.copyWith(color: AppColors.danger)),
-                ),
-              PrimaryButton(label: buttonLabel, onPressed: onNext, loading: loading),
-              if (secondaryLabel != null) TextButton(onPressed: onSecondary, child: Text(secondaryLabel!)),
-              const SizedBox(height: 18),
-            ],
+                      child: SingleChildScrollView(
+                    keyboardDismissBehavior:
+                        ScrollViewKeyboardDismissBehavior.onDrag,
+                    child: RuntimeScreenBlocks(config: ui, children: {
+                      'heading': Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            Text(ui.label(context, '${stepName}_title', title),
+                                style: AppTextStyles.title1,
+                                textAlign: ui.textAlign),
+                            const SizedBox(height: 8),
+                            Text(
+                                ui.label(
+                                    context, '${stepName}_subtitle', subtitle),
+                                style: AppTextStyles.callout
+                                    .copyWith(color: AppColors.secondaryLabel),
+                                textAlign: ui.textAlign),
+                          ]),
+                      'notice': RuntimeScreenNotice(config: ui),
+                      'form': content,
+                    }),
+                  )),
+                  if (error != null)
+                    Padding(
+                        padding: const EdgeInsets.only(bottom: 10),
+                        child: Text(error!,
+                            textAlign: TextAlign.center,
+                            style: AppTextStyles.footnote
+                                .copyWith(color: AppColors.danger))),
+                  PrimaryButton(
+                      color: ui.color,
+                      label: buttonLabel,
+                      onPressed: preview ? null : onNext,
+                      loading: loading),
+                  if (secondaryLabel != null)
+                    TextButton(
+                        onPressed: preview ? null : onSecondary,
+                        child: Text(secondaryLabel!)),
+                  const SizedBox(height: 18),
+                ]),
           ),
-        ),
-      ),
-    );
+        ));
   }
 }
 
@@ -230,7 +272,7 @@ class _UsernameStepState extends State<_UsernameStep> {
         children: [
           TextField(
             controller: _ctrl,
-            autofocus: true,
+            autofocus: !UiRuntimeScope.isPreview(context),
             autocorrect: false,
             enableSuggestions: false,
             textInputAction: TextInputAction.done,

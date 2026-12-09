@@ -151,7 +151,7 @@ class _AdminPanelPageState extends State<AdminPanelPage> {
                     icon: Icons.dashboard_customize_rounded,
                     iconColor: AppColors.primary,
                     title: LocaleController.instance.isTamil ? 'திரை அமைப்பு' : 'UI runtime',
-                    subtitle: LocaleController.instance.isTamil ? 'முன்னோட்டம், வெளியீடு, மீட்டமைப்பு' : 'Design, preview, publish and restore home layouts',
+                    subtitle: LocaleController.instance.isTamil ? 'முன்னோட்டம், வெளியீடு, மீட்டமைப்பு' : 'Design, preview, publish and restore app layouts',
                     chevron: true,
                     onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const UiRuntimePage())),
                   ),

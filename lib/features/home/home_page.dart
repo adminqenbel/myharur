@@ -181,7 +181,9 @@ class _HomePageState extends State<HomePage> {
                   bottom: block.type == 'sponsored'
                       ? 0
                       : (runtime.compact ? 12 : 22)),
-              sliver: _runtimeBlock(context, block),
+              sliver: SliverIgnorePointer(
+                  ignoring: widget.runtimeOverride != null,
+                  sliver: _runtimeBlock(context, block)),
             ),
         const SliverToBoxAdapter(child: SizedBox(height: 24)),
       ],

@@ -7,6 +7,7 @@ import '../../core/services/error_reporter.dart';
 import '../../core/services/supabase_config.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/ui.dart';
+import '../../core/widgets/ui_runtime_scope.dart';
 import '../common/language_switch.dart';
 import 'otp_signin_page.dart';
 
@@ -20,8 +21,15 @@ class AuthPage extends StatefulWidget {
   /// True when opened from "Add another account": shows a close button and closes itself once a
   /// different account is signed in.
   final bool addingAccount;
+  final bool previewRegister;
+  final bool previewOtherMethods;
   final VoidCallback? onGuest;
-  const AuthPage({super.key, this.addingAccount = false, this.onGuest});
+  const AuthPage(
+      {super.key,
+      this.addingAccount = false,
+      this.onGuest,
+      this.previewRegister = false,
+      this.previewOtherMethods = false});
 
   /// Bumped by the failure page's "Use username instead" to jump to the username form.
   static final ValueNotifier<int> showUsernameIntent = ValueNotifier<int>(0);
@@ -46,6 +54,10 @@ class _AuthPageState extends State<AuthPage> with WidgetsBindingObserver {
   @override
   void initState() {
     super.initState();
+    if (UiRuntimeScope.isPreview(context)) {
+      _tab = widget.previewRegister ? 1 : 0;
+      _otherMethods = widget.previewOtherMethods;
+    }
     WidgetsBinding.instance.addObserver(this);
     AuthPage.showUsernameIntent.addListener(_onUsernameIntent);
     if (widget.addingAccount) {
@@ -93,6 +105,7 @@ class _AuthPageState extends State<AuthPage> with WidgetsBindingObserver {
   }
 
   Future<void> _google() async {
+    if (UiRuntimeScope.isPreview(context)) return;
     setState(() {
       _googleBusy = true;
       _error = null;
@@ -119,12 +132,14 @@ class _AuthPageState extends State<AuthPage> with WidgetsBindingObserver {
   }
 
   void _openOtp(bool isPhone) {
+    if (UiRuntimeScope.isPreview(context)) return;
     Navigator.of(context).push(MaterialPageRoute(
         fullscreenDialog: true,
         builder: (_) => OtpSignInPage(isPhone: isPhone)));
   }
 
   Future<void> _usernameSignIn() async {
+    if (UiRuntimeScope.isPreview(context)) return;
     final t = context.t;
     final u = _username.text.trim();
     final p = _password.text;
@@ -162,145 +177,153 @@ class _AuthPageState extends State<AuthPage> with WidgetsBindingObserver {
   @override
   Widget build(BuildContext context) {
     final t = context.t;
-    final configured = SupabaseConfig.isConfigured;
-
+    final ui = UiRuntimeScope.screen(context, 'login');
+    final configured =
+        SupabaseConfig.isConfigured && !UiRuntimeScope.isPreview(context);
     return Scaffold(
       backgroundColor: AppColors.background,
       body: SafeArea(
-        // Scrolls when the screen is short (small phones, keyboard open); when there is room the
-        // two blocks sit at the top and bottom of the screen.
-        child: LayoutBuilder(
-          builder: (context, c) => SingleChildScrollView(
-            keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-            padding: const EdgeInsets.symmetric(horizontal: 24),
-            child: Center(
-              child: ConstrainedBox(
-                constraints:
-                    BoxConstraints(minHeight: c.maxHeight, maxWidth: 520),
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    // ── top block: language + brand ───────────────────────────
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        const SizedBox(height: 12),
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          child: LayoutBuilder(
+              builder: (context, c) => SingleChildScrollView(
+                    keyboardDismissBehavior:
+                        ScrollViewKeyboardDismissBehavior.onDrag,
+                    padding:
+                        EdgeInsets.symmetric(horizontal: ui.compact ? 16 : 24),
+                    child: Center(
+                        child: ConstrainedBox(
+                      constraints:
+                          BoxConstraints(minHeight: c.maxHeight, maxWidth: 520),
+                      child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
-                            widget.addingAccount
-                                ? IconButton(
-                                    tooltip: t.closeAction,
-                                    icon: const Icon(Icons.close_rounded),
-                                    onPressed: () =>
-                                        Navigator.of(context).maybePop())
-                                : const SizedBox.shrink(),
-                            const LanguageSwitch(width: 168),
-                          ],
-                        ),
-                        const SizedBox(height: 28),
-                        const Center(child: BrandLogo(width: 210)),
-                        const SizedBox(height: 10),
-                        const SizedBox(height: 24),
-                      ],
-                    ),
-
-                    // ── bottom block: sign in / register ──────────────────────
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        if (!configured) ...[
-                          Banner2(
-                              icon: Icons.cloud_off_rounded,
-                              text: t.noBackend,
-                              color: AppColors.warning),
-                          const SizedBox(height: 12),
-                        ],
-                        SegmentedPill(
-                          labels: [t.tabSignIn, t.tabRegister],
-                          selected: _tab,
-                          onChanged: (i) => setState(() {
-                            _tab = i;
-                            _otherMethods = false;
-                            _error = null;
-                          }),
-                        ),
-                        const SizedBox(height: 18),
-                        AnimatedSize(
-                          duration: const Duration(milliseconds: 260),
-                          curve: Curves.easeOutCubic,
-                          alignment: Alignment.topCenter,
-                          child: AnimatedSwitcher(
-                            duration: const Duration(milliseconds: 200),
-                            child: _tab == 0
-                                ? _signIn(context, configured)
-                                : _register(context, configured),
-                          ),
-                        ),
-                        if (_error != null)
-                          Padding(
-                            padding: const EdgeInsets.only(top: 10),
-                            child: Text(_error!,
-                                textAlign: TextAlign.center,
-                                style: AppTextStyles.footnote
-                                    .copyWith(color: AppColors.danger)),
-                          ),
-                        if (widget.onGuest != null)
-                          Center(
-                              child: TextButton(
-                            onPressed: widget.onGuest,
-                            style: TextButton.styleFrom(
-                              foregroundColor: AppColors.secondaryLabel,
-                              textStyle: AppTextStyles.caption1,
-                              minimumSize: const Size(48, 40),
-                              padding: const EdgeInsets.symmetric(
-                                  horizontal: 12, vertical: 8),
-                            ),
-                            child: Text(t.browseAsGuest),
-                          )),
-                        Padding(
-                          padding: const EdgeInsets.only(top: 16, bottom: 14),
-                          child: Text(t.authFooter,
-                              textAlign: TextAlign.center,
-                              style: AppTextStyles.caption2),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
-        ),
-      ),
+                            const SizedBox(height: 12),
+                            Row(
+                                mainAxisAlignment:
+                                    MainAxisAlignment.spaceBetween,
+                                children: [
+                                  widget.addingAccount
+                                      ? IconButton(
+                                          tooltip: t.closeAction,
+                                          icon: const Icon(Icons.close_rounded),
+                                          onPressed: () =>
+                                              Navigator.of(context).maybePop())
+                                      : const SizedBox.shrink(),
+                                  const LanguageSwitch(width: 168),
+                                ]),
+                            if (!SupabaseConfig.isConfigured)
+                              Banner2(
+                                  icon: Icons.cloud_off_rounded,
+                                  text: t.noBackend,
+                                  color: AppColors.warning),
+                            const SizedBox(height: 16),
+                            RuntimeScreenBlocks(config: ui, children: {
+                              'brand': const Padding(
+                                  padding: EdgeInsets.symmetric(vertical: 18),
+                                  child: Center(child: BrandLogo(width: 210))),
+                              'intro': Column(
+                                  crossAxisAlignment:
+                                      CrossAxisAlignment.stretch,
+                                  children: [
+                                    if (_tab == 1) ...[
+                                      Text(
+                                          ui.label(context, 'register_title',
+                                              t.registerWelcome),
+                                          textAlign: ui.textAlign,
+                                          style: AppTextStyles.title3),
+                                      const SizedBox(height: 8),
+                                    ],
+                                    Text(
+                                        _tab == 0
+                                            ? ui.label(
+                                                context,
+                                                'signin_subtitle',
+                                                t.signInExplain)
+                                            : ui.label(
+                                                context,
+                                                'register_subtitle',
+                                                t.registerExplain),
+                                        textAlign: ui.textAlign,
+                                        style: AppTextStyles.subheadline
+                                            .copyWith(
+                                                color:
+                                                    AppColors.secondaryLabel)),
+                                  ]),
+                              'methods': Column(
+                                  crossAxisAlignment:
+                                      CrossAxisAlignment.stretch,
+                                  children: [
+                                    SegmentedPill(
+                                        labels: [t.tabSignIn, t.tabRegister],
+                                        selected: _tab,
+                                        onChanged: (i) => setState(() {
+                                              _tab = i;
+                                              _otherMethods = false;
+                                              _error = null;
+                                            })),
+                                    const SizedBox(height: 18),
+                                    AnimatedSize(
+                                        duration:
+                                            const Duration(milliseconds: 260),
+                                        curve: Curves.easeOutCubic,
+                                        alignment: Alignment.topCenter,
+                                        child: _methodButtons(
+                                            context, configured)),
+                                  ]),
+                              if (widget.onGuest != null)
+                                'guest': Center(
+                                    child: TextButton(
+                                        onPressed: widget.onGuest,
+                                        style: TextButton.styleFrom(
+                                            foregroundColor:
+                                                AppColors.secondaryLabel,
+                                            textStyle: AppTextStyles.caption1,
+                                            minimumSize: const Size(48, 40),
+                                            padding: const EdgeInsets.symmetric(
+                                                horizontal: 12, vertical: 8)),
+                                        child: Text(t.browseAsGuest))),
+                              'notice': RuntimeScreenNotice(config: ui),
+                              'footer': Padding(
+                                  padding:
+                                      const EdgeInsets.only(top: 4, bottom: 14),
+                                  child: Text(t.authFooter,
+                                      textAlign: TextAlign.center,
+                                      style: AppTextStyles.caption2)),
+                            }),
+                            if (_error != null)
+                              Padding(
+                                  padding: const EdgeInsets.only(bottom: 16),
+                                  child: Text(_error!,
+                                      textAlign: TextAlign.center,
+                                      style: AppTextStyles.footnote
+                                          .copyWith(color: AppColors.danger))),
+                          ]),
+                    )),
+                  ))),
     );
   }
 
-  // ── Sign in ────────────────────────────────────────────────────────────────
-  Widget _signIn(BuildContext context, bool configured) {
+  Widget _methodButtons(BuildContext context, bool configured) {
     final t = context.t;
-    return Column(
-      key: const ValueKey('signin'),
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Text(t.signInExplain,
-            textAlign: TextAlign.center,
-            style: AppTextStyles.subheadline
-                .copyWith(color: AppColors.secondaryLabel)),
-        const SizedBox(height: 14),
-        _GoogleButton(
-            label: t.continueWithGoogle,
-            loading: _googleBusy,
-            onTap: configured ? _google : null),
-        const SizedBox(height: 10),
-        _OtpButton(
-            label: t.continueWithEmail,
-            icon: Icons.mail_outline_rounded,
-            onTap: configured ? () => _openOtp(false) : null),
-        _otherSignInMethods(context, configured),
-      ],
-    );
+    final ui = UiRuntimeScope.screen(context, 'login');
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      for (final method in ui.methodOrder)
+        Padding(
+            key: ValueKey(method),
+            padding: const EdgeInsets.only(bottom: 10),
+            child: switch (method) {
+              'google' => _GoogleButton(
+                  label:
+                      _tab == 0 ? t.continueWithGoogle : t.registerWithGoogle,
+                  loading: _googleBusy,
+                  onTap: configured ? _google : null),
+              'email' => _OtpButton(
+                  label: t.continueWithEmail,
+                  icon: Icons.mail_outline_rounded,
+                  onTap: configured ? () => _openOtp(false) : null),
+              _ => _otherSignInMethods(context, configured,
+                  includeUsername: _tab == 0),
+            }),
+    ]);
   }
 
   Widget _usernameFields(BuildContext context, bool configured) {
@@ -337,6 +360,7 @@ class _AuthPageState extends State<AuthPage> with WidgetsBindingObserver {
       const SizedBox(height: 14),
       PrimaryButton(
           label: t.usernameSignIn,
+          color: UiRuntimeScope.screen(context, 'login').color,
           loading: _usernameBusy,
           onPressed: configured ? _usernameSignIn : null),
       const SizedBox(height: 10),
@@ -367,35 +391,6 @@ class _AuthPageState extends State<AuthPage> with WidgetsBindingObserver {
         if (includeUsername) _usernameFields(context, configured),
       ],
     ]);
-  }
-
-  // ── Register ───────────────────────────────────────────────────────────────
-  Widget _register(BuildContext context, bool configured) {
-    final t = context.t;
-    return Column(
-      key: const ValueKey('register'),
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Text(t.registerWelcome,
-            textAlign: TextAlign.center, style: AppTextStyles.title3),
-        const SizedBox(height: 8),
-        Text(t.registerExplain,
-            textAlign: TextAlign.center,
-            style: AppTextStyles.subheadline
-                .copyWith(color: AppColors.secondaryLabel)),
-        const SizedBox(height: 18),
-        _GoogleButton(
-            label: t.registerWithGoogle,
-            loading: _googleBusy,
-            onTap: configured ? _google : null),
-        const SizedBox(height: 10),
-        _OtpButton(
-            label: t.continueWithEmail,
-            icon: Icons.mail_outline_rounded,
-            onTap: configured ? () => _openOtp(false) : null),
-        _otherSignInMethods(context, configured, includeUsername: false),
-      ],
-    );
   }
 
   Widget _orDivider(String label) => Padding(
@@ -433,16 +428,24 @@ class _OtpButton extends StatelessWidget {
                 color: Color(0x14000000), blurRadius: 16, offset: Offset(0, 4))
           ],
           child: Container(
-            height: 54,
+            constraints: const BoxConstraints(minHeight: 54),
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
             decoration:
                 ShapeDecoration(color: Colors.white, shape: squircle(17)),
             child: Center(
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Icon(icon, size: 22, color: AppColors.secondaryLabel),
+                  Icon(icon,
+                      size: 22,
+                      color: UiRuntimeScope.screen(context, 'login').color),
                   const SizedBox(width: 12),
-                  Text(label, style: AppTextStyles.headline),
+                  Flexible(
+                      child: Text(label,
+                          style: AppTextStyles.headline,
+                          textAlign: TextAlign.center,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis)),
                 ],
               ),
             ),
@@ -474,7 +477,8 @@ class _GoogleButton extends StatelessWidget {
                 color: Color(0x14000000), blurRadius: 16, offset: Offset(0, 4))
           ],
           child: Container(
-            height: 54,
+            constraints: const BoxConstraints(minHeight: 54),
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
             decoration:
                 ShapeDecoration(color: Colors.white, shape: squircle(17)),
             child: Center(
@@ -507,7 +511,12 @@ class _GoogleButton extends StatelessWidget {
                                   height: 1)),
                         ),
                         const SizedBox(width: 12),
-                        Text(label, style: AppTextStyles.headline),
+                        Flexible(
+                            child: Text(label,
+                                style: AppTextStyles.headline,
+                                textAlign: TextAlign.center,
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis)),
                       ],
                     ),
             ),
