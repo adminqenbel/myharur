@@ -1,5 +1,24 @@
 # Updating MyHarur
 
+Build 18 and later download updates inside MyHarur. Tap **Update** when prompted,
+or **Account → Check for updates**. The app chooses the smaller compatible APK,
+shows progress and verifies the download before opening Android's installation
+screen. Allow **Install unknown apps → MyHarur** if Android requests it, return
+to MyHarur and tap **Install update**. Confirm **Update** in Android. Install over
+the existing app to retain data. Android requires confirmation; installation is
+not silent.
+
+The download uses Android DownloadManager and continues in the background.
+Reopening the update screen restores progress or the Install button. Cancellation
+removes the download; failures can be retried. The previous APK is removed when
+the updater checks after a successful upgrade. Byte count, SHA-256, package ID,
+newer version code and the permanent signing certificate are checked before the
+installer opens. No additional Flutter plugin or storage permission is needed.
+
+Builds 17 and earlier open the release page. They need one final browser/USB APK
+installation to gain the build-18 updater; remote UI configuration cannot add
+native installation support. The link below remains available for manual installs.
+
 Download the latest release from
 [MyHarur releases](https://github.com/adminqenbel/myharur/releases/latest).
 The universal `myharur.apk` works across supported Android devices. The smaller
@@ -32,8 +51,11 @@ with an existing installation, follow the older-GitHub procedure above.
 The permanent signing key is reused for subsequent APKs. Install newer versions
 over the existing app to retain local data and your signed-in session. The app
 checks published GitHub release metadata at startup and when resumed, with a
-one-hour interval between checks. Optional updates have a Not now option.
-Android may ask you to allow APK installation from your browser.
+one-hour interval between checks. Account's manual check runs immediately.
+Optional updates have a Not now option; builds below the server's minimum see a
+required-update page. Restart the app to check a newly published minimum immediately.
+If both metadata sources are unreachable, the app stays usable. Android may ask
+you to allow installation from MyHarur (or your browser for manual downloads).
 
 The first permanent-key release also advertises an optional update through the
 existing MyHarur update policy, so older installations receive the migration

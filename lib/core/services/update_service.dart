@@ -74,6 +74,9 @@ class UpdateService {
   static final ValueNotifier<UpdateLevel> level =
       ValueNotifier(UpdateLevel.none);
   static UpdateInfo? info;
+
+  /// A manual check owns its update sheet, avoiding a second automatic dialog.
+  static bool suppressOptionalPrompt = false;
   static DateTime? _lastCheck;
   static const _minGap = Duration(hours: 1);
   static bool _checking = false;
@@ -107,6 +110,13 @@ class UpdateService {
 
   static Future<UpdateInfo?> fetchPublishedRelease(
       {http.Client? client}) async {
+    final manifest = await fetchReleaseManifest(client: client);
+    return manifest == null ? null : parseReleaseManifest(manifest);
+  }
+
+  /// Shared, bounded metadata fetch for update discovery and native downloads.
+  static Future<Map<String, dynamic>?> fetchReleaseManifest(
+      {http.Client? client}) async {
     final connection = client ?? http.Client();
     try {
       final response = await connection
@@ -126,8 +136,9 @@ class UpdateService {
         return jsonDecode(utf8.decode(bytes.takeBytes()));
       })()
           .timeout(const Duration(seconds: 8));
-      return content is Map<String, dynamic>
-          ? parseReleaseManifest(content)
+      return content is Map<String, dynamic> &&
+              parseReleaseManifest(content) != null
+          ? content
           : null;
     } catch (_) {
       return null; // Offline or unpublished metadata must never block the app.
@@ -151,13 +162,13 @@ class UpdateService {
   }
 
   /// Checks both sources at startup/resume, at most once an hour unless forced.
-  static Future<void> check({bool force = false}) async {
+  static Future<bool> check({bool force = false}) async {
     final client = SupabaseConfig.client;
-    if (client == null) return;
-    if (_checking) return;
+    if (client == null) return false;
+    if (_checking) return false;
     final last = _lastCheck;
     if (!force && last != null && DateTime.now().difference(last) < _minGap) {
-      return;
+      return true;
     }
     _checking = true;
     try {
@@ -165,14 +176,16 @@ class UpdateService {
           await Future.wait([_readPolicy(), fetchPublishedRelease()]);
       final resolved =
           UpdateInfo.combine(policy: sources[0], release: sources[1]);
-      if (resolved == null) return;
+      if (resolved == null) return false;
       final build =
           int.tryParse((await PackageInfo.fromPlatform()).buildNumber) ?? 0;
       info = resolved;
       level.value = info!.levelFor(build);
       _lastCheck = DateTime.now();
+      return true;
     } catch (e) {
       secureLog('[UPDATE] check skipped: $e'); // fail open
+      return false;
     } finally {
       _checking = false;
     }

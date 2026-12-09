@@ -189,6 +189,11 @@ jobs:
           body: |
             Automated production build from commit `${{ github.sha }}`.
 
+            ### In-app downloads (build 18 and later)
+            MyHarur downloads the smaller compatible APK inside the app, shows progress and verifies its checksum, package, version and permanent signing identity before opening Android's installer. Use the update prompt or **Account → Check for updates**. If requested, allow **Install unknown apps → MyHarur**, return and tap **Install update**. Confirm **Update** in Android; keep the existing app installed to retain its data.
+
+            Builds 17 and earlier need one final browser/USB APK installation to gain this updater. [Update instructions](https://github.com/adminqenbel/myharur/blob/main/docs/UPDATING.md).
+
             ### One-time installation change for old GitHub builds
             Old GitHub releases used a signing key that was not retained. Those installations need a one-time uninstall and reinstall. **Do not delete your MyHarur account.** Save any unsent drafts first, then install the new APK and sign in with the same Google account, email or verified phone.
 

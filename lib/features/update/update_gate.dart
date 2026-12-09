@@ -3,8 +3,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../core/l10n/locale_controller.dart';
 import '../../core/services/update_service.dart';
 import '../../core/theme/app_theme.dart';
-import '../../core/util/safe_launch.dart';
 import '../../core/widgets/ui.dart';
+import 'in_app_update_sheet.dart';
 
 /// Wraps the app. Shows the blocking page when the installed build is too old, and a dismissible popup
 /// (snoozed for 24 h) when a newer build exists.
@@ -44,7 +44,8 @@ class _UpdateGateState extends State<UpdateGate> with WidgetsBindingObserver {
 
   Future<bool> _snoozed() async {
     try {
-      final until = (await SharedPreferences.getInstance()).getInt(_snoozeKey) ?? 0;
+      final until =
+          (await SharedPreferences.getInstance()).getInt(_snoozeKey) ?? 0;
       return DateTime.now().millisecondsSinceEpoch < until;
     } catch (_) {
       return false;
@@ -53,35 +54,56 @@ class _UpdateGateState extends State<UpdateGate> with WidgetsBindingObserver {
 
   Future<void> _snooze() async {
     try {
-      final until = DateTime.now().add(const Duration(hours: 24)).millisecondsSinceEpoch;
+      final until =
+          DateTime.now().add(const Duration(hours: 24)).millisecondsSinceEpoch;
       await (await SharedPreferences.getInstance()).setInt(_snoozeKey, until);
     } catch (_) {}
   }
 
   Future<void> _maybePopup() async {
-    if (UpdateService.level.value != UpdateLevel.available || _popupShownThisLaunch || _checkingPopup) return;
+    if (UpdateService.suppressOptionalPrompt ||
+        UpdateService.level.value != UpdateLevel.available ||
+        _popupShownThisLaunch ||
+        _checkingPopup) {
+      return;
+    }
     _checkingPopup = true;
     final snoozed = await _snoozed();
     _checkingPopup = false;
-    if (snoozed || !mounted || UpdateService.level.value != UpdateLevel.available) return;
+    if (UpdateService.suppressOptionalPrompt ||
+        snoozed ||
+        !mounted ||
+        UpdateService.level.value != UpdateLevel.available) {
+      return;
+    }
     _popupShownThisLaunch = true;
     WidgetsBinding.instance.addPostFrameCallback((_) async {
-      if (!mounted || UpdateService.level.value != UpdateLevel.available || ModalRoute.of(context)?.isCurrent == false) return;
+      if (UpdateService.suppressOptionalPrompt ||
+          !mounted ||
+          UpdateService.level.value != UpdateLevel.available ||
+          ModalRoute.of(context)?.isCurrent == false) {
+        return;
+      }
       final t = context.t;
       final lang = Localizations.localeOf(context).languageCode;
       final go = await showDialog<bool>(
         context: context,
         builder: (ctx) => AlertDialog(
           title: Text(t.updateAvailableTitle),
-          content: Text(UpdateService.info?.message(lang) ?? t.updateAvailableBody),
+          content:
+              Text(UpdateService.info?.message(lang) ?? t.updateAvailableBody),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(t.updateLater)),
-            TextButton(onPressed: () => Navigator.pop(ctx, true), child: Text(t.updateNow)),
+            TextButton(
+                onPressed: () => Navigator.pop(ctx, false),
+                child: Text(t.updateLater)),
+            TextButton(
+                onPressed: () => Navigator.pop(ctx, true),
+                child: Text(t.updateNow)),
           ],
         ),
       );
       if (go == true) {
-        safeLaunch(UpdateService.info?.url);
+        if (mounted) await openAppUpdate(context);
       } else {
         _snooze();
       }
@@ -92,7 +114,9 @@ class _UpdateGateState extends State<UpdateGate> with WidgetsBindingObserver {
   Widget build(BuildContext context) {
     return ValueListenableBuilder<UpdateLevel>(
       valueListenable: UpdateService.level,
-      builder: (context, level, _) => level == UpdateLevel.required ? const UpdateRequiredPage() : widget.child,
+      builder: (context, level, _) => level == UpdateLevel.required
+          ? const UpdateRequiredPage()
+          : widget.child,
     );
   }
 }
@@ -116,14 +140,22 @@ class UpdateRequiredPage extends StatelessWidget {
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  const Icon(Icons.system_update_rounded, size: 56, color: AppColors.primary),
+                  const Icon(Icons.system_update_rounded,
+                      size: 56, color: AppColors.primary),
                   const SizedBox(height: 20),
-                  Text(t.updateRequiredTitle, textAlign: TextAlign.center, style: AppTextStyles.title1),
+                  Text(t.updateRequiredTitle,
+                      textAlign: TextAlign.center, style: AppTextStyles.title1),
                   const SizedBox(height: 10),
-                  Text(UpdateService.info?.message(lang) ?? t.updateRequiredBody,
-                      textAlign: TextAlign.center, style: AppTextStyles.subheadline.copyWith(color: AppColors.secondaryLabel)),
+                  Text(
+                      UpdateService.info?.message(lang) ?? t.updateRequiredBody,
+                      textAlign: TextAlign.center,
+                      style: AppTextStyles.subheadline
+                          .copyWith(color: AppColors.secondaryLabel)),
                   const SizedBox(height: 28),
-                  PrimaryButton(label: t.updateNow, icon: Icons.download_rounded, onPressed: () => safeLaunch(UpdateService.info?.url)),
+                  PrimaryButton(
+                      label: t.updateNow,
+                      icon: Icons.download_rounded,
+                      onPressed: () => openAppUpdate(context)),
                 ],
               ),
             ),

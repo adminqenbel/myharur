@@ -40,6 +40,7 @@ void main() {
   setUp(() {
     SharedPreferences.setMockInitialValues({});
     UpdateService.debugSet(UpdateLevel.none, null);
+    UpdateService.suppressOptionalPrompt = false;
   });
 
   test(
@@ -162,6 +163,21 @@ void main() {
         _app(const UpdateGate(child: SizedBox()), locale: const Locale('ta')));
     await tester.pump();
     expect(find.text('புதுப்பிப்பு அவசியம்'), findsOneWidget);
+  });
+
+  testWidgets(
+      'manual update flow suppresses optional popups but never the required gate',
+      (tester) async {
+    UpdateService.suppressOptionalPrompt = true;
+    await tester.pumpWidget(
+        _app(const UpdateGate(child: Scaffold(body: Text('APP HOME')))));
+    UpdateService.debugSet(UpdateLevel.available, _policy);
+    await tester.pumpAndSettle();
+    expect(find.text('Update available'), findsNothing);
+    UpdateService.debugSet(UpdateLevel.required, _policy);
+    await tester.pump();
+    expect(find.text('Update required'), findsOneWidget);
+    UpdateService.suppressOptionalPrompt = false;
   });
 
   testWidgets(

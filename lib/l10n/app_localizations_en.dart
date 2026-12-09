@@ -1949,4 +1949,52 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get otherSignInMethods => 'Other sign-in methods';
+
+  @override
+  String get updateDownload => 'Download update';
+
+  @override
+  String get updateDownloading => 'Downloading and verifying update…';
+
+  @override
+  String get updatePaused =>
+      'Waiting for network. Download will resume automatically.';
+
+  @override
+  String get updateInstall => 'Install update';
+
+  @override
+  String get updateInstallHelp =>
+      'Android will ask you to confirm installation. Install over the existing app to keep your data.';
+
+  @override
+  String get updateAllowInstall =>
+      'Allow MyHarur to install this update in Android Settings, return here, then tap Install update.';
+
+  @override
+  String get updateInstallerOpened =>
+      'Confirm the update on Android’s installation screen. If you cancelled, tap Install update to try again.';
+
+  @override
+  String get updateDownloadFailed =>
+      'Could not download or verify the update. Check your connection and available storage, then retry.';
+
+  @override
+  String get updateCancelDownload => 'Cancel download';
+
+  @override
+  String get updateChecking => 'Checking for updates…';
+
+  @override
+  String get updateCurrent => 'You have the latest version.';
+
+  @override
+  String get updateCheckFailed =>
+      'Could not check for updates. Please try again.';
+
+  @override
+  String get updateCheck => 'Check for updates';
+
+  @override
+  String get updateClose => 'Close';
 }

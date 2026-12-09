@@ -11,6 +11,7 @@ import '../admin/admin_panel_page.dart';
 import '../common/language_switch.dart';
 import '../help/help_page.dart';
 import '../support/support_bot_page.dart';
+import '../update/in_app_update_sheet.dart';
 import '../map/address_picker.dart';
 import '../security/mfa_pages.dart';
 import '../security/phone_signin_sheet.dart';
@@ -434,6 +435,11 @@ class _AccountPageState extends State<AccountPage> {
               'footer': Padding(
                 padding: const EdgeInsets.only(top: 4, bottom: 34),
                 child: Column(children: [
+                  TextButton.icon(
+                    icon: const Icon(Icons.system_update_rounded),
+                    label: Text(t.updateCheck),
+                    onPressed: () => checkForAppUpdate(context),
+                  ),
                   const Opacity(opacity: 0.9, child: BrandLogo(width: 64)),
                   const SizedBox(height: 8),
                   Text(t.appVersion, style: AppTextStyles.caption2),

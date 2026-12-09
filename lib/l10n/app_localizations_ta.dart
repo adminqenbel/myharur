@@ -1978,4 +1978,53 @@ class AppLocalizationsTa extends AppLocalizations {
 
   @override
   String get otherSignInMethods => 'பிற உள்நுழைவு முறைகள்';
+
+  @override
+  String get updateDownload => 'புதுப்பிப்பைப் பதிவிறக்கு';
+
+  @override
+  String get updateDownloading =>
+      'புதுப்பிப்பு பதிவிறக்கப்பட்டுச் சரிபார்க்கப்படுகிறது…';
+
+  @override
+  String get updatePaused =>
+      'இணையத்திற்காகக் காத்திருக்கிறது. பதிவிறக்கம் தானாகத் தொடரும்.';
+
+  @override
+  String get updateInstall => 'புதுப்பிப்பை நிறுவு';
+
+  @override
+  String get updateInstallHelp =>
+      'நிறுவலை உறுதிசெய்ய Android கேட்கும். தரவைப் பாதுகாக்க தற்போதைய செயலியின் மேலேயே நிறுவவும்.';
+
+  @override
+  String get updateAllowInstall =>
+      'Android அமைப்புகளில் MyHarur புதுப்பிப்பை நிறுவ அனுமதிக்கவும். பின்னர் இங்கு திரும்பி புதுப்பிப்பை நிறுவு என்பதைத் தட்டவும்.';
+
+  @override
+  String get updateInstallerOpened =>
+      'Android நிறுவல் திரையில் புதுப்பிப்பை உறுதிசெய்யவும். ரத்துசெய்திருந்தால் மீண்டும் புதுப்பிப்பை நிறுவு என்பதைத் தட்டவும்.';
+
+  @override
+  String get updateDownloadFailed =>
+      'புதுப்பிப்பைப் பதிவிறக்கவோ சரிபார்க்கவோ முடியவில்லை. இணைய இணைப்பையும் சேமிப்பிடத்தையும் சரிபார்த்து மீண்டும் முயலவும்.';
+
+  @override
+  String get updateCancelDownload => 'பதிவிறக்கத்தை ரத்துசெய்';
+
+  @override
+  String get updateChecking => 'புதுப்பிப்புகள் சரிபார்க்கப்படுகின்றன…';
+
+  @override
+  String get updateCurrent => 'சமீபத்திய பதிப்பு உள்ளது.';
+
+  @override
+  String get updateCheckFailed =>
+      'புதுப்பிப்புகளைச் சரிபார்க்க முடியவில்லை. மீண்டும் முயலவும்.';
+
+  @override
+  String get updateCheck => 'புதுப்பிப்புகளைச் சரிபார்';
+
+  @override
+  String get updateClose => 'மூடு';
 }

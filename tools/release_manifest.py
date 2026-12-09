@@ -70,6 +70,8 @@ if len({(file["version"], file["build"], file["signer_sha256"]) for file in file
     "package_id": signing['package_id'],
     "production_compatible": all(file['signer_sha256'] == signing['signer_sha256'] for file in files),
     "expected_signer_sha256": signing['signer_sha256'],
+    "release_tag": (f"v{files[0]['version']}+{files[0]['build']}-{os.environ['GITHUB_RUN_NUMBER']}"
+                    if os.environ.get('GITHUB_RUN_NUMBER') else None),
     "files": files,
 }, indent=2) + "\n")
 (root / "SHA256SUMS").write_text("".join(f"{file['sha256']}  {file['file']}\n" for file in files))

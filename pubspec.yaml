@@ -1,7 +1,7 @@
 name: myharur
 description: MyHarur — digital town platform for Harur & Dharmapuri, Tamil Nadu. A QenBel product.
 publish_to: none
-version: 1.3.0+17
+version: 1.3.0+18
 
 environment:
   sdk: ">=3.3.0 <4.0.0"

@@ -774,5 +774,19 @@
       }
     }
   },
-  "otherSignInMethods": "Other sign-in methods"
+  "otherSignInMethods": "Other sign-in methods",
+  "updateDownload": "Download update",
+  "updateDownloading": "Downloading and verifying update…",
+  "updatePaused": "Waiting for network. Download will resume automatically.",
+  "updateInstall": "Install update",
+  "updateInstallHelp": "Android will ask you to confirm installation. Install over the existing app to keep your data.",
+  "updateAllowInstall": "Allow MyHarur to install this update in Android Settings, return here, then tap Install update.",
+  "updateInstallerOpened": "Confirm the update on Android’s installation screen. If you cancelled, tap Install update to try again.",
+  "updateDownloadFailed": "Could not download or verify the update. Check your connection and available storage, then retry.",
+  "updateCancelDownload": "Cancel download",
+  "updateChecking": "Checking for updates…",
+  "updateCurrent": "You have the latest version.",
+  "updateCheckFailed": "Could not check for updates. Please try again.",
+  "updateCheck": "Check for updates",
+  "updateClose": "Close"
 }

@@ -3709,6 +3709,90 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Other sign-in methods'**
   String get otherSignInMethods;
+
+  /// No description provided for @updateDownload.
+  ///
+  /// In en, this message translates to:
+  /// **'Download update'**
+  String get updateDownload;
+
+  /// No description provided for @updateDownloading.
+  ///
+  /// In en, this message translates to:
+  /// **'Downloading and verifying update…'**
+  String get updateDownloading;
+
+  /// No description provided for @updatePaused.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for network. Download will resume automatically.'**
+  String get updatePaused;
+
+  /// No description provided for @updateInstall.
+  ///
+  /// In en, this message translates to:
+  /// **'Install update'**
+  String get updateInstall;
+
+  /// No description provided for @updateInstallHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Android will ask you to confirm installation. Install over the existing app to keep your data.'**
+  String get updateInstallHelp;
+
+  /// No description provided for @updateAllowInstall.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow MyHarur to install this update in Android Settings, return here, then tap Install update.'**
+  String get updateAllowInstall;
+
+  /// No description provided for @updateInstallerOpened.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm the update on Android’s installation screen. If you cancelled, tap Install update to try again.'**
+  String get updateInstallerOpened;
+
+  /// No description provided for @updateDownloadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not download or verify the update. Check your connection and available storage, then retry.'**
+  String get updateDownloadFailed;
+
+  /// No description provided for @updateCancelDownload.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel download'**
+  String get updateCancelDownload;
+
+  /// No description provided for @updateChecking.
+  ///
+  /// In en, this message translates to:
+  /// **'Checking for updates…'**
+  String get updateChecking;
+
+  /// No description provided for @updateCurrent.
+  ///
+  /// In en, this message translates to:
+  /// **'You have the latest version.'**
+  String get updateCurrent;
+
+  /// No description provided for @updateCheckFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not check for updates. Please try again.'**
+  String get updateCheckFailed;
+
+  /// No description provided for @updateCheck.
+  ///
+  /// In en, this message translates to:
+  /// **'Check for updates'**
+  String get updateCheck;
+
+  /// No description provided for @updateClose.
+  ///
+  /// In en, this message translates to:
+  /// **'Close'**
+  String get updateClose;
 }
 
 class _AppLocalizationsDelegate
