@@ -6,7 +6,6 @@ import 'features/local_hub/local_home.dart';
 import 'features/local_hub/local_inbox.dart';
 import 'package:flutter/services.dart';
 import 'core/l10n/locale_controller.dart';
-import 'core/models/weather.dart';
 import 'core/services/alerts_service.dart';
 import 'core/services/auth_service.dart';
 import 'core/services/error_reporter.dart';
@@ -61,8 +60,7 @@ Future<void> main() async {
     AuthService.init();
     unawaited(FeatureFlagService
         .loadFlags()); // fail-safe defaults; don't delay first paint
-    unawaited(WeatherService.fetch(
-        WeatherLocation.harur)); // warm the cache during the splash
+    unawaited(WeatherService.fetch(LocalTown.selected.value));
 
     runApp(const UiRuntimeHost(child: AppRoot()));
   }, (error, stack) => AppErrors.handle(error, stack));

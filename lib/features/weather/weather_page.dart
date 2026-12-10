@@ -48,7 +48,7 @@ class _WeatherPageState extends State<WeatherPage> {
     if (!mounted) return;
     setState(() {
       if (r != null) _reports[loc.id] = r;
-      _loading = false;
+      if (_location.id == loc.id) _loading = false;
     });
   }
 

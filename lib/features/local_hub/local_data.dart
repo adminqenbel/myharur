@@ -26,17 +26,25 @@ class LocalTown {
   static final selected = ValueNotifier(WeatherLocation.harur);
 
   static Future<void> load() async {
-    final prefs = await SharedPreferences.getInstance();
-    if (prefs.getString('local_weather_town') ==
-        WeatherLocation.dharmapuri.id) {
-      selected.value = WeatherLocation.dharmapuri;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      if (prefs.getString('local_weather_town') ==
+          WeatherLocation.dharmapuri.id) {
+        selected.value = WeatherLocation.dharmapuri;
+      }
+    } catch (_) {
+      // Keep the default town if local storage is unavailable.
     }
   }
 
   static Future<void> select(WeatherLocation town) async {
     selected.value = town;
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setString('local_weather_town', town.id);
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString('local_weather_town', town.id);
+    } catch (_) {
+      // The town still applies to the current session.
+    }
   }
 
   static String name(BuildContext context, WeatherLocation town) =>
