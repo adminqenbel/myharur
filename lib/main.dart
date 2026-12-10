@@ -1,6 +1,9 @@
 import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'features/local_hub/local_data.dart';
+import 'features/local_hub/local_home.dart';
+import 'features/local_hub/local_inbox.dart';
 import 'package:flutter/services.dart';
 import 'core/l10n/locale_controller.dart';
 import 'core/models/weather.dart';
@@ -52,7 +55,7 @@ Future<void> main() async {
     ));
     SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
 
-    await Future.wait([LocaleController.instance.load(), warmBrandLogo()]);
+    await Future.wait([LocaleController.instance.load(), warmBrandLogo(), LocalTown.load()]);
     await SupabaseConfig.initialize();
     await UiRuntimeService.instance.initialize();
     AuthService.init();
@@ -175,7 +178,7 @@ class _AuthShellState extends State<_AuthShell> {
   Widget build(BuildContext context) {
     return ListenableBuilder(
       listenable: Listenable.merge(
-          [AuthNotifier.instance, AuthService.failure, AuthService.mfa]),
+          [AuthNotifier.instance, AuthService.failure, AuthService.mfa, FeatureFlagService.changes]),
       builder: (context, _) {
         final failure = AuthService.failure.value;
         if (!AuthService.isAuthenticated) {
@@ -190,12 +193,14 @@ class _AuthShellState extends State<_AuthShell> {
           }
           if (_browsing) {
             final t = context.t;
+            final local = FeatureFlagService.isEnabled('local_hub');
             final publicFeatures = UiRuntimeScope.configOf(context)
                 .manifest
                 .pages
                 .any((p) => p['enabled'] == true && p['audience'] == 'public');
             return DefaultTabController(
-              length: publicFeatures ? 3 : 2,
+              key: ValueKey((local, publicFeatures)),
+              length: 2 + (local ? 1 : 0) + (publicFeatures ? 1 : 0),
               child: Scaffold(
                 appBar: AppBar(
                   actions: [
@@ -204,6 +209,7 @@ class _AuthShellState extends State<_AuthShell> {
                         child: Text(t.tabSignIn))
                   ],
                   bottom: TabBar(tabs: [
+                    if (local) Tab(text: lt(context, 'Explore', 'ஆராயுங்கள்')),
                     Tab(text: t.newsTitle),
                     Tab(text: t.weatherTitle),
                     if (publicFeatures)
@@ -215,6 +221,18 @@ class _AuthShellState extends State<_AuthShell> {
                   ]),
                 ),
                 body: TabBarView(children: [
+                  if (local)
+                    ListView(children: [
+                      Builder(
+                        builder: (tabContext) => LocalHome(
+                          onNews: () => DefaultTabController.of(tabContext).animateTo(1),
+                          onSignIn: () {
+                            Navigator.of(context).popUntil((route) => route.isFirst);
+                            setState(() => _browsing = false);
+                          },
+                        ),
+                      ),
+                    ]),
                   const NewsPage(headlinesOnly: true),
                   const WeatherPage(),
                   if (publicFeatures) const RuntimeFeaturesPage()
@@ -295,6 +313,10 @@ class _TownShellState extends State<TownShell> {
     _timer =
         Timer.periodic(const Duration(seconds: 90), (_) => _refreshPending());
     PushService.openReportsRequests.addListener(_openReports);
+    PushService.openLocalRequest.addListener(_openLocal);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _openLocal();
+    });
     // ask once, a few seconds in, so it never competes with the first screen
     Future<void>.delayed(const Duration(seconds: 6), () {
       if (mounted) maybeAskAboutNotifications(context);
@@ -306,11 +328,19 @@ class _TownShellState extends State<TownShell> {
     if (identical(TownShell._active, this)) TownShell._active = null;
     _timer?.cancel();
     PushService.openReportsRequests.removeListener(_openReports);
+    PushService.openLocalRequest.removeListener(_openLocal);
     super.dispose();
   }
 
   /// A tapped notification lands on the Reports tab.
   void _openReports() => _select(AppTab.reports);
+
+  void _openLocal() {
+    final id = PushService.openLocalRequest.value;
+    if (id == null || !mounted) return;
+    PushService.openLocalRequest.value = null;
+    unawaited(openLocalNotification(context, id));
+  }
 
   Future<void> _refreshPending() async {
     if (!AuthService.currentProfile.isStaff) {

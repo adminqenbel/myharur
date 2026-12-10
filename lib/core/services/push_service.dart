@@ -93,10 +93,12 @@ class PushService {
 
   /// Bumped when the person taps a notification, so the app can open the Reports tab.
   static final ValueNotifier<int> openReportsRequests = ValueNotifier(0);
+  static final ValueNotifier<String?> openLocalRequest = ValueNotifier(null);
 
   static StreamSubscription<String>? _tokenSub;
   static StreamSubscription<void>? _openSub;
   static bool _listening = false;
+  static bool _opening = false;
   static String? _registeredToken;
 
   @visibleForTesting
@@ -107,6 +109,9 @@ class PushService {
     _registeredToken = null;
     _tokenSub?.cancel();
     _openSub?.cancel();
+    _openSub = null;
+    _opening = false;
+    openLocalRequest.value = null;
   }
 
   static SupabaseClient? get _c => SupabaseConfig.client;
@@ -184,6 +189,7 @@ class PushService {
 
   /// Removes this phone from the signed-in account (call before signing out).
   static Future<void> unregisterThisDevice() async {
+    openLocalRequest.value = null;
     final t = _registeredToken ?? (await _backend.firebaseReady() ? await _backend.token() : null);
     if (t != null) {
       try {
@@ -216,13 +222,35 @@ class PushService {
   }
 
   static void _watchOpens() {
-    if (_openSub != null) return;
+    if (_openSub != null || _opening) return;
+    _opening = true;
     unawaited(() async {
       try {
         if (!await _backend.firebaseReady()) return;
-        if (await _backend.launchedFromNotification()) openReportsRequests.value++;
-        _openSub = _backend.onNotificationOpened.listen((_) => openReportsRequests.value++);
-      } catch (_) {}
+        if (_backend is FirebasePushBackend) {
+          _openSub = FirebaseMessaging.onMessageOpenedApp.listen(_openMessage);
+          final initial = await FirebaseMessaging.instance.getInitialMessage();
+          if (initial != null) _openMessage(initial);
+        } else {
+          if (await _backend.launchedFromNotification()) openReportsRequests.value++;
+          _openSub = _backend.onNotificationOpened.listen((_) => openReportsRequests.value++);
+        }
+      } catch (_) {
+        // Notification opening is optional when Firebase is unavailable.
+      } finally {
+        _opening = false;
+      }
     }());
+  }
+
+  static void _openMessage(RemoteMessage message) {
+    if (message.data['route'] != 'local_inbox') {
+      openReportsRequests.value++;
+      return;
+    }
+    final id = message.data['inbox_id'];
+    if (id is String && RegExp(r'^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$').hasMatch(id)) {
+      openLocalRequest.value = id;
+    }
   }
 }

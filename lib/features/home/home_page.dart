@@ -16,6 +16,9 @@ import '../../core/widgets/ui.dart';
 import '../../main.dart' show AppTab, TownShell;
 import '../ads/sponsored_card.dart';
 import '../alerts/submit_alert_page.dart';
+import '../local_hub/local_activity.dart';
+import '../local_hub/local_data.dart';
+import '../local_hub/local_home.dart';
 import '../news/news_page.dart' show categoryColor, newsCategoryName;
 import '../reports/alert_widgets.dart';
 import '../weather/weather_teaser.dart';
@@ -37,6 +40,7 @@ class HomePage extends StatefulWidget {
 }
 
 class _HomePageState extends State<HomePage> {
+  bool get _local => widget.runtimeOverride == null && FeatureFlagService.isEnabled('local_hub');
   UiRuntimeService get _runtime =>
       widget.runtimeService ?? UiRuntimeService.instance;
   List<Alert>? _alerts;
@@ -179,6 +183,8 @@ class _HomePageState extends State<HomePage> {
               ),
             ),
           ),
+        if (_local)
+          SliverToBoxAdapter(child: LocalHome(onNews: () => TownShell.goTo(context, AppTab.news))),
         const SliverToBoxAdapter(child: RuntimeSlot('home_top')),
         const SliverToBoxAdapter(child: RuntimeFeatureLinks()),
         for (final block in runtime.blocks)
@@ -212,14 +218,23 @@ class _HomePageState extends State<HomePage> {
             bottomSpacing: 0,
             title: label(t.railWeather),
             height: 132,
-            onSeeAll: () => TownShell.goTo(context, AppTab.weather),
+            onSeeAll: () => _local ? openLocalWeather(context) : TownShell.goTo(context, AppTab.weather),
             children: [
-              WeatherTeaser(
+              if (_local)
+                ValueListenableBuilder(
+                  valueListenable: LocalTown.selected,
+                  builder: (context, town, _) => WeatherTeaser(
+                      key: ValueKey(town.id), location: town,
+                      onTap: () => openLocalWeather(context)),
+                )
+              else ...[
+                WeatherTeaser(
                   location: WeatherLocation.harur,
                   onTap: () => TownShell.goTo(context, AppTab.weather)),
-              WeatherTeaser(
+                WeatherTeaser(
                   location: WeatherLocation.dharmapuri,
                   onTap: () => TownShell.goTo(context, AppTab.weather)),
+              ],
             ],
           ),
         ),
@@ -249,8 +264,9 @@ class _HomePageState extends State<HomePage> {
             bottomSpacing: 0,
             title: label(t.railEvents),
             height: 168,
-            onSeeAll: () =>
-                TownShell.goTo(context, AppTab.reports, reportKind: 'event'),
+            onSeeAll: () => _local
+                ? localOpen(context, const LocalActivityPage(jobs: false))
+                : TownShell.goTo(context, AppTab.reports, reportKind: 'event'),
             emptyIcon: Icons.event_rounded,
             emptyText: t.eventsEmptyTitle,
             children: [
@@ -258,7 +274,9 @@ class _HomePageState extends State<HomePage> {
                 AlertCard(
                     alert: a,
                     compact: true,
-                    onTap: () => showAlertDetail(context, a)),
+                    onTap: () => _local
+                        ? localOpen(context, LocalActivityDetail(a))
+                        : showAlertDetail(context, a)),
             ],
           ),
         ),
@@ -267,8 +285,9 @@ class _HomePageState extends State<HomePage> {
             bottomSpacing: 0,
             title: label(t.railJobs),
             height: 168,
-            onSeeAll: () =>
-                TownShell.goTo(context, AppTab.reports, reportKind: 'job'),
+            onSeeAll: () => _local
+                ? localOpen(context, const LocalActivityPage(jobs: true))
+                : TownShell.goTo(context, AppTab.reports, reportKind: 'job'),
             emptyIcon: Icons.work_outline_rounded,
             emptyText: t.jobsEmptyTitle,
             children: [
@@ -276,7 +295,9 @@ class _HomePageState extends State<HomePage> {
                 AlertCard(
                     alert: a,
                     compact: true,
-                    onTap: () => showAlertDetail(context, a)),
+                    onTap: () => _local
+                        ? localOpen(context, LocalActivityDetail(a))
+                        : showAlertDetail(context, a)),
             ],
           ),
         ),

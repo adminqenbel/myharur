@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+import '../../core/services/feature_flag_service.dart';
+import '../local_hub/local_data.dart';
+import '../local_hub/local_directory.dart';
 import '../../core/l10n/locale_controller.dart';
 import '../../core/models/alert.dart';
 import '../../core/services/alerts_service.dart';
@@ -100,6 +103,15 @@ class _ModerationPageState extends State<ModerationPage> {
         slivers: [
           LargeTitleSliver(title: t.reviewTitle, showBack: !widget.asTab),
           refreshSliver(_load),
+          if (FeatureFlagService.isEnabled('local_hub'))
+            SliverToBoxAdapter(
+              child: ListTile(
+                leading: const Icon(Icons.fact_check_outlined),
+                title: Text(lt(context, 'Directory submissions', 'அடைவு சமர்ப்பிப்புகள்')),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => localOpen(context, const LocalDirectoryReviewPage()),
+              ),
+            ),
           if (_loading)
             const SliverToBoxAdapter(child: Padding(padding: EdgeInsets.all(48), child: Center(child: CircularProgressIndicator())))
           else if (_error)

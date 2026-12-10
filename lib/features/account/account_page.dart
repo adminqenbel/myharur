@@ -1,4 +1,8 @@
 import 'package:flutter/material.dart';
+import '../../core/services/feature_flag_service.dart';
+import '../local_hub/local_activity.dart';
+import '../local_hub/local_data.dart';
+import '../local_hub/local_inbox.dart';
 import '../../core/l10n/locale_controller.dart';
 import '../../core/models/place.dart';
 import '../../core/models/user_profile.dart';
@@ -350,6 +354,32 @@ class _AccountPageState extends State<AccountPage> {
                     onTap: () => Navigator.of(context).push(MaterialPageRoute(
                         builder: (_) => const NotificationsPage())),
                   ),
+                  if (FeatureFlagService.isEnabled('local_hub')) ...[
+                    GroupedRow(
+                      icon: Icons.inbox_outlined,
+                      title: lt(context, 'Notification inbox', 'அறிவிப்புப் பெட்டி'),
+                      chevron: true,
+                      onTap: () => localOpen(context, const LocalInboxPage()),
+                    ),
+                    GroupedRow(
+                      icon: Icons.work_outline,
+                      title: lt(context, 'My applications', 'என் விண்ணப்பங்கள்'),
+                      chevron: true,
+                      onTap: () => localOpen(context, const LocalMyActivityPage(jobs: true)),
+                    ),
+                    GroupedRow(
+                      icon: Icons.event_outlined,
+                      title: lt(context, 'My events', 'என் நிகழ்வுகள்'),
+                      chevron: true,
+                      onTap: () => localOpen(context, const LocalMyActivityPage(jobs: false)),
+                    ),
+                    GroupedRow(
+                      icon: Icons.manage_accounts_outlined,
+                      title: lt(context, 'Recruitment', 'பணியாளர் ஆட்சேர்ப்பு'),
+                      chevron: true,
+                      onTap: () => localOpen(context, const LocalRecruitmentPage()),
+                    ),
+                  ],
                   GroupedRow(
                     icon: Icons.edit_note_rounded,
                     iconColor: AppColors.primary,

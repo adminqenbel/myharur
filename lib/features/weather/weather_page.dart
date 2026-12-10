@@ -5,6 +5,7 @@ import '../../core/models/weather.dart';
 import '../../core/services/weather_service.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/ui.dart';
+import '../local_hub/local_data.dart';
 import 'weather_visuals.dart';
 
 // ==============================================================================
@@ -14,7 +15,9 @@ import 'weather_visuals.dart';
 // app's usual blue-violet-red gradient. Everything below the hero stays quiet and readable.
 // ==============================================================================
 class WeatherPage extends StatefulWidget {
-  const WeatherPage({super.key});
+  const WeatherPage({super.key, this.showBack = false, this.initialLocation});
+  final bool showBack;
+  final WeatherLocation? initialLocation;
 
   @override
   State<WeatherPage> createState() => _WeatherPageState();
@@ -30,6 +33,7 @@ class _WeatherPageState extends State<WeatherPage> {
   @override
   void initState() {
     super.initState();
+    _loc = (widget.initialLocation ?? LocalTown.selected.value).id == 'dharmapuri' ? 1 : 0;
     _load();
   }
 
@@ -56,7 +60,7 @@ class _WeatherPageState extends State<WeatherPage> {
 
     return CustomScrollView(
       slivers: [
-        LargeTitleSliver(title: t.weatherTitle),
+        LargeTitleSliver(title: t.weatherTitle, showBack: widget.showBack),
         refreshSliver(() => _load(force: true)),
         SliverToBoxAdapter(
           child: Padding(
