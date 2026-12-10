@@ -86,12 +86,13 @@ Deno.serve(async (request) => {
   } catch {
     return Response.json({ error: 'bad_service_account' }, { status: 500 });
   }
-  const access = await accessToken(account).catch(() => null);
-  if (!access) return Response.json({ error: 'fcm_auth_failed' }, { status: 502 });
   const { data: claimed, error: claimError } = await db.rpc('internal_local_claim');
   if (claimError) return Response.json({ error: 'claim_failed' }, { status: 500 });
 
   const batch: Delivery[] = claimed ?? [];
+  if (!batch.length) return Response.json({ sent: 0, attempted: 0 });
+  const access = await accessToken(account).catch(() => null);
+  if (!access) return Response.json({ error: 'fcm_auth_failed' }, { status: 502 });
   const endpoint = `https://fcm.googleapis.com/v1/projects/${encodeURIComponent(account.project_id)}/messages:send`;
   let sent = 0;
   for (let i = 0; i < batch.length; i += 20) {
