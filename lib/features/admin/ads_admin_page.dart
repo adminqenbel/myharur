@@ -70,7 +70,7 @@ class _AdsAdminPageState extends State<AdsAdminPage> {
     final t = context.t;
     final ads = _ads ?? const <Ad>[];
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       body: CustomScrollView(
         slivers: [
           LargeTitleSliver(title: t.adsAdmin, trailing: BarIconButton(icon: Icons.add_rounded, tooltip: t.adCreate, onTap: _create)),
@@ -106,7 +106,7 @@ class _AdRow extends StatelessWidget {
     final statusColor = switch (ad.status) {
       'active' => AppColors.success,
       'paused' => AppColors.warning,
-      _ => AppColors.tertiaryLabel,
+      _ => context.appColors.tertiaryLabel,
     };
     final statusLabel = switch (ad.status) {
       'active' => t.adStatusActive,
@@ -122,7 +122,7 @@ class _AdRow extends StatelessWidget {
             Tag(label: statusLabel, color: statusColor),
           ]),
           const SizedBox(height: 4),
-          Text(ad.body, style: AppTextStyles.subheadline.copyWith(color: AppColors.secondaryLabel), maxLines: 2, overflow: TextOverflow.ellipsis),
+          Text(ad.body, style: AppTextStyles.subheadline.copyWith(color: context.appColors.secondaryLabel), maxLines: 2, overflow: TextOverflow.ellipsis),
           const SizedBox(height: 8),
           Text('${ad.placement} · ${t.adStats(ad.impressions, ad.clicks)}', style: AppTextStyles.caption1),
           const SizedBox(height: 12),
@@ -249,14 +249,14 @@ class _CreateAdSheetState extends State<_CreateAdSheet> {
               const SizedBox(height: 10),
               GroupedSection(margin: EdgeInsets.zero, dividerIndent: 58, children: [
                 GroupedRow(icon: Icons.event_rounded, iconColor: AppColors.primary, title: t.adStartsLabel, value: _fmt(_starts), chevron: true, onTap: _pickStarts),
-                GroupedRow(icon: Icons.event_busy_rounded, iconColor: AppColors.tertiaryLabel, title: t.adEndsLabel, value: _ends == null ? t.notSet : _fmt(_ends!), chevron: true, onTap: _pickEnds),
+                GroupedRow(icon: Icons.event_busy_rounded, iconColor: context.appColors.tertiaryLabel, title: t.adEndsLabel, value: _ends == null ? t.notSet : _fmt(_ends!), chevron: true, onTap: _pickEnds),
               ]),
               const SizedBox(height: 10),
               Pressable(
                 onTap: _pickImage,
                 child: Container(
                   height: 90,
-                  decoration: ShapeDecoration(color: AppColors.fill, shape: squircle(14)),
+                  decoration: ShapeDecoration(color: context.appColors.fill, shape: squircle(14)),
                   child: _image == null
                       ? Center(child: Text(t.adImageOptional, style: AppTextStyles.subheadline.copyWith(color: AppColors.primary)))
                       : ClipPath(clipper: ShapeBorderClipper(shape: squircle(14)), child: Image.memory(_image!, fit: BoxFit.cover, width: double.infinity)),

@@ -172,6 +172,7 @@ class _NewsPageState extends State<NewsPage> {
               itemBuilder: (context, i) => _NewsCard(article: _items[i], onTap: () => _open(_items[i])),
             ),
           ),
+        const SliverBottomInset(),
       ],
     );
   }
@@ -226,7 +227,7 @@ class _NewsCard extends StatelessWidget {
               Expanded(
                 child: Text(article.source ?? '', style: AppTextStyles.footnote, maxLines: 1, overflow: TextOverflow.ellipsis),
               ),
-              const Icon(Icons.open_in_new_rounded, size: 16, color: AppColors.tertiaryLabel),
+              Icon(Icons.open_in_new_rounded, size: 16, color: context.appColors.tertiaryLabel),
             ],
           ),
         ],

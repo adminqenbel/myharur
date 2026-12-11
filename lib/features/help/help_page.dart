@@ -60,14 +60,14 @@ class HelpPage extends StatelessWidget {
         );
 
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       body: CustomScrollView(
       slivers: [
         LargeTitleSliver(title: t.helpTitle, showBack: true),
         SliverToBoxAdapter(
           child: Padding(
             padding: const EdgeInsets.fromLTRB(20, 2, 20, 16),
-            child: Text(t.helpSubtitle, style: AppTextStyles.callout.copyWith(color: AppColors.secondaryLabel)),
+            child: Text(t.helpSubtitle, style: AppTextStyles.callout.copyWith(color: context.appColors.secondaryLabel)),
           ),
         ),
         SliverList.list(children: [

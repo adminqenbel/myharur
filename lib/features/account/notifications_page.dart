@@ -70,7 +70,7 @@ class _NotificationsPageState extends State<NotificationsPage> {
         final unavailable = state == PushState.unavailable;
         final on = state == PushState.on && _prefs.enabled;
         return Scaffold(
-          backgroundColor: AppColors.background,
+          backgroundColor: Theme.of(context).scaffoldBackgroundColor,
           body: CustomScrollView(
             slivers: [
               LargeTitleSliver(title: t.notifications, showBack: true),

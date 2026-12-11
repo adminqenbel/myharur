@@ -55,7 +55,7 @@ class _FeatureFlagsPageState extends State<FeatureFlagsPage> {
       'jobs': (title: t.flagJobs, subtitle: t.flagJobsSub, icon: Icons.work_rounded),
     };
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       body: CustomScrollView(
         slivers: [
           LargeTitleSliver(title: t.featureFlags, showBack: true),

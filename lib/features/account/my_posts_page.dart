@@ -56,7 +56,7 @@ class _MyPostsPageState extends State<MyPostsPage> {
     final t = context.t;
     final posts = _posts ?? const <Alert>[];
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       body: CustomScrollView(
         slivers: [
           LargeTitleSliver(title: t.myPosts, showBack: true),
@@ -129,7 +129,7 @@ class _BlockedAuthorsPageState extends State<BlockedAuthorsPage> {
     final t = context.t;
     final list = _blocked ?? const <BlockedAuthor>[];
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       body: CustomScrollView(
         slivers: [
           LargeTitleSliver(title: t.blockedAuthors, showBack: true),

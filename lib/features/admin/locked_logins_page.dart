@@ -48,7 +48,7 @@ class _LockedLoginsPageState extends State<LockedLoginsPage> {
     final items = _items ?? const <LockedLogin>[];
     final fmt = DateFormat.MMMd(Localizations.localeOf(context).languageCode).add_jm();
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       body: CustomScrollView(
         slivers: [
           LargeTitleSliver(title: t.adminLocked, showBack: true),

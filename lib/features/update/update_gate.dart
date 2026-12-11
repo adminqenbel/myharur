@@ -132,7 +132,7 @@ class UpdateRequiredPage extends StatelessWidget {
     return PopScope(
       canPop: false,
       child: Scaffold(
-        backgroundColor: AppColors.background,
+        backgroundColor: Theme.of(context).scaffoldBackgroundColor,
         body: SafeArea(
           child: Center(
             child: Padding(
@@ -150,7 +150,7 @@ class UpdateRequiredPage extends StatelessWidget {
                       UpdateService.info?.message(lang) ?? t.updateRequiredBody,
                       textAlign: TextAlign.center,
                       style: AppTextStyles.subheadline
-                          .copyWith(color: AppColors.secondaryLabel)),
+                          .copyWith(color: context.appColors.secondaryLabel)),
                   const SizedBox(height: 28),
                   PrimaryButton(
                       label: t.updateNow,

@@ -16,11 +16,13 @@ import 'core/services/weather_service.dart';
 import 'core/services/ui_runtime_service.dart';
 import 'core/theme/app_theme.dart';
 import 'core/theme/runtime_theme.dart';
+import 'core/theme/theme_controller.dart';
 import 'core/widgets/ui_runtime_scope.dart';
 import 'features/runtime/runtime_features.dart';
 import 'core/widgets/ui.dart';
 import 'features/account/account_page.dart';
 import 'features/account/notifications_page.dart';
+import 'features/alerts/submit_alert_page.dart';
 import 'features/auth/auth_page.dart';
 import 'features/errors/error_pages.dart';
 import 'features/home/home_page.dart';
@@ -46,15 +48,14 @@ Future<void> main() async {
     WidgetsFlutterBinding.ensureInitialized();
     _installErrorHandlers();
 
-    SystemChrome.setSystemUIOverlayStyle(const SystemUiOverlayStyle(
-      statusBarColor: Colors.transparent,
-      statusBarIconBrightness: Brightness.dark,
-      systemNavigationBarColor: Colors.white,
-      systemNavigationBarIconBrightness: Brightness.dark,
-    ));
     SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
 
-    await Future.wait([LocaleController.instance.load(), warmBrandLogo(), LocalTown.load()]);
+    await Future.wait([
+      LocaleController.instance.load(),
+      ThemeController.instance.load(),
+      warmBrandLogo(),
+      LocalTown.load(),
+    ]);
     await SupabaseConfig.initialize();
     await UiRuntimeService.instance.initialize();
     AuthService.init();
@@ -121,11 +122,13 @@ class MyHarurApp extends StatelessWidget {
   Widget build(BuildContext context) {
     final manifest = UiRuntimeScope.configOf(context).manifest;
     return ListenableBuilder(
-      listenable: LocaleController.instance,
+      listenable: Listenable.merge([LocaleController.instance, ThemeController.instance]),
       builder: (context, _) => MaterialApp(
         onGenerateTitle: (ctx) => AppLocalizations.of(ctx).appName,
         debugShowCheckedModeBanner: false,
         theme: buildRuntimeTheme(AppTheme.light, manifest),
+        darkTheme: buildRuntimeTheme(AppTheme.dark, manifest),
+        themeMode: ThemeController.instance.value,
         scrollBehavior: const BouncingScrollBehavior(),
         locale: LocaleController.instance.locale,
         supportedLocales: LocaleController.supported,
@@ -143,7 +146,10 @@ class MyHarurApp extends StatelessWidget {
                       disableAnimations:
                           MediaQuery.disableAnimationsOf(context) ||
                               manifest.theme['motion'] == 'reduced'),
-                  child: child ?? const SizedBox.shrink())
+                  child: AnnotatedRegion<SystemUiOverlayStyle>(
+                    value: AppTheme.overlayStyle(Theme.of(context).brightness),
+                    child: child ?? const SizedBox.shrink(),
+                  ))
               : CrashPage(info: info),
         ),
 
@@ -277,7 +283,7 @@ class _AuthShellState extends State<_AuthShell> {
 }
 
 // ==============================================================================
-// TOWN SHELL: Home | News | Weather | Reports | (Review, staff only) | Account
+// TOWN SHELL: Home | News | Add | Reports | (Review, staff only) | Account
 // Pages are built lazily on first visit and then kept alive (scroll positions survive).
 // ==============================================================================
 enum AppTab { home, news, weather, reports, review, account, features }
@@ -301,6 +307,7 @@ class _TownShellState extends State<TownShell> {
   int _pending = 0;
   String _reportsKind = 'report';
   int _reportsRequest = 0;
+  int _reportRevision = 0;
   Timer? _timer;
 
   @override
@@ -351,6 +358,10 @@ class _TownShellState extends State<TownShell> {
 
   void _select(AppTab tab, {String? reportKind}) {
     if (tab == AppTab.review && !AuthService.currentProfile.isStaff) return;
+    if (tab == AppTab.weather) {
+      unawaited(openLocalWeather(context));
+      return;
+    }
     final order =
         UiRuntimeScope.configOf(context).manifest.navigation['order'] as List;
     if (tab != AppTab.review && !order.contains(tab.name)) {
@@ -371,12 +382,22 @@ class _TownShellState extends State<TownShell> {
     if (tab == AppTab.review) _refreshPending();
   }
 
+  Future<void> _addReport() async {
+    await Navigator.of(context).push<void>(MaterialPageRoute(
+        fullscreenDialog: true, builder: (_) => const SubmitAlertPage()));
+    if (!mounted) return;
+    setState(() => _reportRevision++);
+    unawaited(_refreshPending());
+  }
+
   Widget _page(AppTab tab) => switch (tab) {
-        AppTab.home => const HomePage(),
+        AppTab.home => HomePage(reportRevision: _reportRevision),
         AppTab.news => const NewsPage(),
         AppTab.weather => const WeatherPage(),
         AppTab.reports => ReportsPage(
-            key: ValueKey(_reportsRequest), initialKind: _reportsKind),
+            key: ValueKey(_reportsRequest),
+            initialKind: _reportsKind,
+            reportRevision: _reportRevision),
         AppTab.review => const ModerationPage(asTab: true),
         AppTab.account => const AccountPage(),
         AppTab.features => const RuntimeFeaturesPage(),
@@ -393,7 +414,8 @@ class _TownShellState extends State<TownShell> {
         final navigation = UiRuntimeScope.configOf(context).manifest.navigation;
         final tabs = <AppTab>[
           for (final name in navigation['order'] as List)
-            AppTab.values.firstWhere((t) => t.name == name)
+            if (name != AppTab.weather.name)
+              AppTab.values.firstWhere((t) => t.name == name)
         ];
         if (staff) tabs.insert(tabs.indexOf(AppTab.account), AppTab.review);
         final current = tabs.contains(_tab) ? _tab : AppTab.home;
@@ -428,6 +450,7 @@ class _TownShellState extends State<TownShell> {
         }
 
         return Scaffold(
+          extendBody: true,
           backgroundColor: Theme.of(context).scaffoldBackgroundColor,
           body: FadeOnChange(
             token: current,
@@ -443,6 +466,8 @@ class _TownShellState extends State<TownShell> {
             selected: tabs.indexOf(current),
             tabs: [for (final tab in tabs) spec(tab)],
             onTap: (i) => _select(tabs[i]),
+            onAdd: _addReport,
+            addTooltip: t.report,
           ),
         );
       },

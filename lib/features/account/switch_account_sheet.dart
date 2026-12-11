@@ -95,13 +95,13 @@ class _SwitchAccountSheetState extends State<_SwitchAccountSheet> {
                             ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.2))
                             : IconButton(
                                 tooltip: t.removeFromPhone,
-                                icon: const Icon(Icons.close_rounded, color: AppColors.tertiaryLabel),
+                                icon: Icon(Icons.close_rounded, color: context.appColors.tertiaryLabel),
                                 onPressed: () => AccountStore.remove(a.id),
                               ),
                     onTap: a.id == current.id ? null : () => _switch(a),
                   ),
                 ListTile(
-                  leading: const CircleAvatar(backgroundColor: AppColors.fill, child: Icon(Icons.add_rounded, color: AppColors.primary)),
+                  leading: CircleAvatar(backgroundColor: context.appColors.fill, child: const Icon(Icons.add_rounded, color: AppColors.primary)),
                   title: Text(t.addAccount, style: const TextStyle(color: AppColors.primary, fontWeight: FontWeight.w600)),
                   onTap: _add,
                 ),

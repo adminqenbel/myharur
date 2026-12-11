@@ -46,7 +46,7 @@ class _ReportedUsersPageState extends State<ReportedUsersPage> {
     final t = context.t;
     final users = _users ?? const <ReportedUser>[];
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       body: CustomScrollView(
         slivers: [
           LargeTitleSliver(title: t.reportedUsers, showBack: true),
@@ -208,7 +208,7 @@ class _BugReportsPageState extends State<BugReportsPage> {
     final t = context.t;
     final items = _items ?? const <BugReport>[];
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       body: CustomScrollView(
         slivers: [
           LargeTitleSliver(title: t.bugReports, showBack: true),
@@ -225,7 +225,7 @@ class _BugReportsPageState extends State<BugReportsPage> {
                   for (final b in items)
                     GroupedRow(
                       icon: b.kind == 'bug' ? Icons.bug_report_rounded : Icons.error_outline_rounded,
-                      iconColor: b.status == 'fixed' ? AppColors.success : (b.status == 'seen' ? AppColors.tertiaryLabel : AppColors.warning),
+                      iconColor: b.status == 'fixed' ? AppColors.success : (b.status == 'seen' ? context.appColors.tertiaryLabel : AppColors.warning),
                       title: b.message.isEmpty ? b.kind : b.message,
                       subtitle: '${_statusName(t, b.status)} · ${context.timeAgo(b.createdAt)} · ${b.appVersion}',
                       chevron: true,
@@ -286,7 +286,7 @@ class _BugSheetState extends State<_BugSheet> {
           children: [
             Row(children: [
               Expanded(child: Text(report.message, style: AppTextStyles.title3)),
-              Tag(label: _statusName(t, _status), color: _status == 'fixed' ? AppColors.success : (_status == 'seen' ? AppColors.tertiaryLabel : AppColors.warning)),
+              Tag(label: _statusName(t, _status), color: _status == 'fixed' ? AppColors.success : (_status == 'seen' ? context.appColors.tertiaryLabel : AppColors.warning)),
             ]),
             const SizedBox(height: 4),
             Text('${report.kind} · ${report.appVersion} · ${report.os}', style: AppTextStyles.footnote),

@@ -19,7 +19,8 @@ import 'alert_widgets.dart';
 // ==============================================================================
 class ReportsPage extends StatefulWidget {
   final String initialKind;
-  const ReportsPage({super.key, this.initialKind = 'report'});
+  final int reportRevision;
+  const ReportsPage({super.key, this.initialKind = 'report', this.reportRevision = 0});
 
   @override
   State<ReportsPage> createState() => _ReportsPageState();
@@ -54,6 +55,12 @@ class _ReportsPageState extends State<ReportsPage> {
   void dispose() {
     _timer?.cancel();
     super.dispose();
+  }
+
+  @override
+  void didUpdateWidget(covariant ReportsPage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.reportRevision != oldWidget.reportRevision) _load(silent: true);
   }
 
   Future<void> _load({bool silent = false}) async {
@@ -131,7 +138,7 @@ class _ReportsPageState extends State<ReportsPage> {
                         ],
                       ),
                     ),
-                    const Icon(Icons.chevron_right_rounded, color: AppColors.quaternaryLabel),
+                    Icon(Icons.chevron_right_rounded, color: context.appColors.quaternaryLabel),
                   ],
                 ),
               ),
@@ -178,6 +185,7 @@ class _ReportsPageState extends State<ReportsPage> {
               itemBuilder: (context, i) => AlertCard(alert: _alerts[i], onTap: () => showAlertDetail(context, _alerts[i], onChanged: () => _load(silent: true))),
             ),
           ),
+        const SliverBottomInset(),
       ],
     );
   }

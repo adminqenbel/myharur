@@ -38,7 +38,9 @@ class AlertCard extends StatelessWidget {
 
     return AppCard(
       onTap: onTap,
-      color: emergency ? const Color(0xFFFFF4F3) : AppColors.card,
+      color: emergency
+          ? Color.alphaBlend(Theme.of(context).colorScheme.error.withValues(alpha: .10), context.appColors.card)
+          : null,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisSize: MainAxisSize.min,
@@ -62,7 +64,7 @@ class AlertCard extends StatelessWidget {
               ),
               if (emergency) Tag(label: t.emergency, color: AppColors.danger, icon: Icons.warning_amber_rounded),
               if (alert.isOfficial && !emergency) Tag(label: t.official, color: AppColors.primary, icon: Icons.verified_rounded),
-              if (alert.isNews && !alert.isOfficial) Tag(label: t.tagCommunity, color: AppColors.tertiaryLabel, icon: Icons.groups_rounded),
+              if (alert.isNews && !alert.isOfficial) Tag(label: t.tagCommunity, color: context.appColors.tertiaryLabel, icon: Icons.groups_rounded),
             ],
           ),
           SizedBox(height: compact ? 10 : 12),
@@ -70,7 +72,7 @@ class AlertCard extends StatelessWidget {
           const SizedBox(height: 4),
           Text(
             alert.body,
-            style: AppTextStyles.subheadline.copyWith(color: AppColors.secondaryLabel),
+            style: AppTextStyles.subheadline.copyWith(color: context.appColors.secondaryLabel),
             maxLines: compact ? 2 : 3,
             overflow: TextOverflow.ellipsis,
           ),
@@ -133,7 +135,7 @@ class AlertDetail extends StatelessWidget {
                 if (perms.any)
                   PopupMenuButton<String>(
                     tooltip: t.postActions,
-                    icon: const Icon(Icons.more_horiz_rounded, color: AppColors.secondaryLabel),
+                    icon: Icon(Icons.more_horiz_rounded, color: context.appColors.secondaryLabel),
                     onSelected: (v) {
                       switch (v) {
                         case 'report':
@@ -159,7 +161,7 @@ class AlertDetail extends StatelessWidget {
             ],
             Text(alert.title, style: AppTextStyles.title2),
             const SizedBox(height: 10),
-            Text(alert.body, style: AppTextStyles.body.copyWith(color: AppColors.secondaryLabel, height: 1.45)),
+            Text(alert.body, style: AppTextStyles.body.copyWith(color: context.appColors.secondaryLabel, height: 1.45)),
             if (alert.isEvent) ...[
               const SizedBox(height: 16),
               GroupedSection(
@@ -169,7 +171,7 @@ class AlertDetail extends StatelessWidget {
                   if (alert.startsAt != null)
                     GroupedRow(icon: Icons.event_rounded, iconColor: AppColors.primary, title: t.eventStarts, value: _formatWhen(context, alert.startsAt!, withTime: !alert.allDay)),
                   if (alert.endsAt != null)
-                    GroupedRow(icon: Icons.event_available_rounded, iconColor: AppColors.tertiaryLabel, title: t.eventEnds, value: _formatWhen(context, alert.endsAt!, withTime: !alert.allDay)),
+                    GroupedRow(icon: Icons.event_available_rounded, iconColor: context.appColors.tertiaryLabel, title: t.eventEnds, value: _formatWhen(context, alert.endsAt!, withTime: !alert.allDay)),
                   if (alert.isPaid)
                     GroupedRow(icon: Icons.confirmation_number_outlined, iconColor: AppColors.warning, title: t.eventPaid),
                 ],
@@ -185,9 +187,9 @@ class AlertDetail extends StatelessWidget {
                   if (alert.employer != null && alert.employer!.isNotEmpty)
                     GroupedRow(icon: Icons.storefront_rounded, iconColor: AppColors.primary, title: t.jobEmployer, value: alert.employer),
                   if (alert.contactText != null && alert.contactText!.isNotEmpty)
-                    GroupedRow(icon: Icons.call_rounded, iconColor: AppColors.tertiaryLabel, title: t.jobContact, value: alert.contactText),
+                    GroupedRow(icon: Icons.call_rounded, iconColor: context.appColors.tertiaryLabel, title: t.jobContact, value: alert.contactText),
                   if (alert.payText != null && alert.payText!.isNotEmpty)
-                    GroupedRow(icon: Icons.payments_outlined, iconColor: AppColors.tertiaryLabel, title: t.jobPay, value: alert.payText),
+                    GroupedRow(icon: Icons.payments_outlined, iconColor: context.appColors.tertiaryLabel, title: t.jobPay, value: alert.payText),
                   if (alert.endsAt != null)
                     GroupedRow(icon: Icons.event_busy_rounded, iconColor: AppColors.danger, title: t.closesOn, value: _formatWhen(context, alert.endsAt!, withTime: true)),
                 ],

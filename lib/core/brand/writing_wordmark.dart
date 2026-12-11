@@ -15,14 +15,17 @@ class WritingWordmark extends StatelessWidget {
         child: SizedBox(
           width: width,
           height: width / kLogoOutlineAspect,
-          child: CustomPaint(painter: _WritingPainter(progress)),
+          child: CustomPaint(
+            painter: _WritingPainter(progress, Theme.of(context).brightness),
+          ),
         ),
       );
 }
 
 class _WritingPainter extends CustomPainter {
   final double progress;
-  _WritingPainter(this.progress);
+  final Brightness brightness;
+  _WritingPainter(this.progress, this.brightness);
   static Size? _size;
   static List<ui.Path> _paths = [];
 
@@ -35,7 +38,9 @@ class _WritingPainter extends CustomPainter {
     final shader = ui.Gradient.linear(
         Offset.zero,
         Offset(size.width, 0),
-        const [Color(0xFF092449), Color(0xFF0755AC), Color(0xFF058EE8)],
+        brightness == Brightness.dark
+            ? const [Color(0xFF9BCBFF), Color(0xFF5AA5FF), Color(0xFF60CBFF)]
+            : const [Color(0xFF092449), Color(0xFF0755AC), Color(0xFF058EE8)],
         const [0, .35, 1]);
     final ink = Paint()
       ..shader = shader
@@ -85,5 +90,6 @@ class _WritingPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant _WritingPainter old) => old.progress != progress;
+  bool shouldRepaint(covariant _WritingPainter old) =>
+      old.progress != progress || old.brightness != brightness;
 }

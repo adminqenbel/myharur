@@ -52,7 +52,7 @@ class _AdminPanelPageState extends State<AdminPanelPage> {
     String n(String k) => s == null ? '–' : '${s[k] ?? 0}';
 
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       body: CustomScrollView(
         slivers: [
           LargeTitleSliver(title: t.adminTitle, showBack: true),
@@ -250,7 +250,7 @@ class _AdminUsersPageState extends State<AdminUsersPage> {
   Widget build(BuildContext context) {
     final t = context.t;
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       body: CustomScrollView(
         slivers: [
           LargeTitleSliver(title: t.adminUsers, showBack: true),
@@ -263,8 +263,8 @@ class _AdminUsersPageState extends State<AdminUsersPage> {
                 textInputAction: TextInputAction.search,
                 decoration: InputDecoration(
                   hintText: t.searchUsers,
-                  prefixIcon: const Icon(Icons.search_rounded, color: AppColors.tertiaryLabel),
-                  fillColor: AppColors.fill,
+                  prefixIcon: Icon(Icons.search_rounded, color: context.appColors.tertiaryLabel),
+                  fillColor: context.appColors.fill,
                   border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
                   enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
                   focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
@@ -306,7 +306,7 @@ class _AdminUsersPageState extends State<AdminUsersPage> {
                                 ],
                               ),
                             ),
-                            const Icon(Icons.chevron_right_rounded, color: AppColors.quaternaryLabel),
+                            Icon(Icons.chevron_right_rounded, color: context.appColors.quaternaryLabel),
                           ],
                         ),
                       ),
@@ -481,7 +481,7 @@ class _AdminFiltersPageState extends State<AdminFiltersPage> {
     final shown = _terms.where((f) => f.kind == _kind).toList();
 
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       body: CustomScrollView(
         slivers: [
           LargeTitleSliver(title: t.adminFilters, showBack: true, trailing: BarIconButton(icon: Icons.add_rounded, tooltip: t.addWord, onTap: _add)),

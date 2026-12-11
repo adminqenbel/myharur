@@ -9,6 +9,7 @@ import '../../core/models/user_profile.dart';
 import '../../core/services/account_store.dart';
 import '../../core/services/auth_service.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/theme/theme_controller.dart';
 import '../../core/widgets/ui.dart';
 import '../../core/widgets/ui_runtime_scope.dart';
 import '../admin/admin_panel_page.dart';
@@ -190,7 +191,7 @@ class _AccountPageState extends State<AccountPage> {
                                       p.isStaff ? Icons.shield_rounded : null),
                               Tag(
                                   label: google ? 'Google' : 'Email',
-                                  color: AppColors.tertiaryLabel,
+                                  color: context.appColors.tertiaryLabel,
                                   icon: google
                                       ? Icons.verified_user_rounded
                                       : Icons.mail_rounded),
@@ -216,7 +217,7 @@ class _AccountPageState extends State<AccountPage> {
                         height: 52,
                         alignment: Alignment.center,
                         decoration: ShapeDecoration(
-                            color: AppColors.background, shape: squircle(14)),
+                            color: Theme.of(context).scaffoldBackgroundColor, shape: squircle(14)),
                         child: Image.asset('assets/brand/qenshar.png',
                             height: 40,
                             fit: BoxFit.contain,
@@ -232,8 +233,8 @@ class _AccountPageState extends State<AccountPage> {
                           ],
                         ),
                       ),
-                      const Icon(Icons.chevron_right_rounded,
-                          color: AppColors.quaternaryLabel),
+                      Icon(Icons.chevron_right_rounded,
+                          color: context.appColors.quaternaryLabel),
                     ],
                   ),
                 ),
@@ -292,7 +293,8 @@ class _AccountPageState extends State<AccountPage> {
                 children: [
                   GroupedRow(
                       title: t.language,
-                      trailing: const LanguageSwitch(width: 168))
+                      trailing: const LanguageSwitch(width: 168)),
+                  const _AppearanceRow(),
                 ],
               ),
               'signin': GroupedSection(
@@ -302,7 +304,7 @@ class _AccountPageState extends State<AccountPage> {
                 children: [
                   GroupedRow(
                     icon: Icons.key_rounded,
-                    iconColor: AppColors.tertiaryLabel,
+                    iconColor: context.appColors.tertiaryLabel,
                     title: t.passwordForUsername,
                     subtitle: t.passwordForUsernameSub,
                     value: AuthService.hasPasswordLogin ? '✓' : null,
@@ -313,7 +315,7 @@ class _AccountPageState extends State<AccountPage> {
                     icon: Icons.sms_outlined,
                     iconColor: p.phoneVerified
                         ? AppColors.success
-                        : AppColors.tertiaryLabel,
+                        : context.appColors.tertiaryLabel,
                     title: t.addPhoneSignIn,
                     subtitle: t.addPhoneSignInSub,
                     value: p.phoneVerified ? '✓' : null,
@@ -328,7 +330,7 @@ class _AccountPageState extends State<AccountPage> {
                         ? AppColors.success
                         : (p.requiresMfa
                             ? AppColors.danger
-                            : AppColors.tertiaryLabel),
+                            : context.appColors.tertiaryLabel),
                     title: t.mfaTitle,
                     subtitle: p.requiresMfa ? t.mfaRequired : null,
                     value: mfaOn ? t.mfaEnabled : t.notSet,
@@ -391,7 +393,7 @@ class _AccountPageState extends State<AccountPage> {
                   ),
                   GroupedRow(
                     icon: Icons.block_rounded,
-                    iconColor: AppColors.tertiaryLabel,
+                    iconColor: context.appColors.tertiaryLabel,
                     title: t.blockedAuthors,
                     subtitle: t.blockedAuthorsSub,
                     chevron: true,
@@ -480,6 +482,7 @@ class _AccountPageState extends State<AccountPage> {
                   child: RuntimeScreenNotice(config: ui)),
             })),
             const SliverToBoxAdapter(child: RuntimeSlot('account_bottom')),
+            const SliverBottomInset(),
           ],
         );
       },
@@ -492,6 +495,50 @@ class _AccountPageState extends State<AccountPage> {
     if (p.isModerator) return t.roleModerator;
     if (p.isGovtOfficial) return t.roleGovt;
     return t.roleResident;
+  }
+}
+
+class _AppearanceRow extends StatelessWidget {
+  const _AppearanceRow();
+
+  String _label(BuildContext context, ThemeMode mode) => switch (mode) {
+        ThemeMode.system => lt(context, 'System', 'சாதன அமைப்பு'),
+        ThemeMode.light => lt(context, 'Light', 'வெளிர்'),
+        ThemeMode.dark => lt(context, 'Dark', 'இருள்'),
+      };
+
+  @override
+  Widget build(BuildContext context) {
+    final controller = ThemeController.instance;
+    final title = lt(context, 'Appearance', 'தோற்றம்');
+    return ValueListenableBuilder(
+      valueListenable: controller,
+      builder: (context, current, _) => GroupedRow(
+        title: title,
+        value: _label(context, current),
+        chevron: true,
+        onTap: () async {
+          final choice = await showModalBottomSheet<ThemeMode>(
+            context: context,
+            builder: (context) => SafeArea(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  for (final mode in ThemeMode.values)
+                    ListTile(
+                      title: Text(_label(context, mode)),
+                      selected: mode == current,
+                      trailing: mode == current ? const Icon(Icons.check) : null,
+                      onTap: () => Navigator.pop(context, mode),
+                    ),
+                ],
+              ),
+            ),
+          );
+          if (choice != null) await controller.select(choice);
+        },
+      ),
+    );
   }
 }
 
@@ -680,7 +727,7 @@ class _PasswordSheetState extends State<_PasswordSheet> {
             children: [
               Text(t.passwordForUsername, style: AppTextStyles.title2),
               const SizedBox(height: 6),
-              Text(t.passwordForUsernameSub, style: AppTextStyles.subheadline.copyWith(color: AppColors.secondaryLabel)),
+              Text(t.passwordForUsernameSub, style: AppTextStyles.subheadline.copyWith(color: context.appColors.secondaryLabel)),
               const SizedBox(height: 16),
               TextField(
                 controller: _pw,
@@ -689,7 +736,7 @@ class _PasswordSheetState extends State<_PasswordSheet> {
                 decoration: InputDecoration(
                   labelText: t.newPassword,
                   suffixIcon: IconButton(
-                    icon: Icon(_obscure ? Icons.visibility_outlined : Icons.visibility_off_outlined, color: AppColors.tertiaryLabel),
+                    icon: Icon(_obscure ? Icons.visibility_outlined : Icons.visibility_off_outlined, color: context.appColors.tertiaryLabel),
                     onPressed: () => setState(() => _obscure = !_obscure),
                   ),
                 ),

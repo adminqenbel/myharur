@@ -203,7 +203,7 @@ class _SupportBotPageState extends State<SupportBotPage> {
   Widget build(BuildContext context) {
     final t = context.t;
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       appBar: AppBar(title: Text(t.supportChat)),
       body: SafeArea(
         child: Column(
@@ -226,8 +226,8 @@ class _SupportBotPageState extends State<SupportBotPage> {
                               avatar: c.icon == null ? null : Icon(c.icon, size: 18, color: AppColors.primary),
                               label: Text(c.label),
                               labelStyle: AppTextStyles.subheadline.copyWith(color: AppColors.primary, fontWeight: FontWeight.w600),
-                              backgroundColor: Colors.white,
-                              side: const BorderSide(color: Color(0x1F000000)),
+                              backgroundColor: context.appColors.card,
+                              side: BorderSide(color: context.appColors.hairline),
                               shape: const StadiumBorder(),
                               onPressed: _thinking ? null : c.onTap,
                             ),
@@ -239,7 +239,9 @@ class _SupportBotPageState extends State<SupportBotPage> {
             ),
             Container(
               padding: const EdgeInsets.fromLTRB(12, 8, 8, 8),
-              decoration: const BoxDecoration(color: Colors.white, border: Border(top: BorderSide(color: Color(0x14000000)))),
+              decoration: BoxDecoration(
+                  color: context.appColors.card,
+                  border: Border(top: BorderSide(color: context.appColors.hairline))),
               child: Row(
                 children: [
                   Expanded(
@@ -283,13 +285,13 @@ class _Bubble extends StatelessWidget {
         constraints: BoxConstraints(maxWidth: maxWidth),
         margin: const EdgeInsets.only(bottom: 10),
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-        decoration: ShapeDecoration(color: bot ? Colors.white : AppColors.primary, shape: squircle(18)),
+        decoration: ShapeDecoration(color: bot ? context.appColors.card : AppColors.primary, shape: squircle(18)),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisSize: MainAxisSize.min,
           children: [
-            SelectableText(msg.text, style: AppTextStyles.body.copyWith(color: bot ? AppColors.ink : Colors.white, height: 1.35)),
-            if (msg.note != null) Padding(padding: const EdgeInsets.only(top: 8), child: Text(msg.note!, style: AppTextStyles.caption1)),
+            SelectableText(msg.text, style: AppTextStyles.body.copyWith(color: bot ? context.appColors.ink : Colors.white, height: 1.35)),
+            if (msg.note != null) Padding(padding: const EdgeInsets.only(top: 8), child: Text(msg.note!, style: AppTextStyles.caption1.copyWith(color: bot ? context.appColors.secondaryLabel : Colors.white))),
           ],
         ),
       ),

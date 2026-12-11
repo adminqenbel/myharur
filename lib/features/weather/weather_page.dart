@@ -218,7 +218,7 @@ class _HourlyCard extends StatelessWidget {
                   width: 58,
                   child: Column(
                     children: [
-                      Text(i == 0 ? t.now : _hour(h.time), style: AppTextStyles.caption1.copyWith(fontWeight: i == 0 ? FontWeight.w600 : FontWeight.w400, color: AppColors.ink)),
+                      Text(i == 0 ? t.now : _hour(h.time), style: AppTextStyles.caption1.copyWith(fontWeight: i == 0 ? FontWeight.w600 : FontWeight.w400, color: context.appColors.ink)),
                       const SizedBox(height: 8),
                       Icon(weatherIcon(h.condition, h.isDay), size: 24, color: AppColors.weatherViolet),
                       SizedBox(
@@ -260,7 +260,7 @@ class _DailyCard extends StatelessWidget {
           Text(t.dailyTitle, style: AppTextStyles.footnote.copyWith(fontWeight: FontWeight.w600)),
           const SizedBox(height: 4),
           for (var i = 0; i < days.length; i++) ...[
-            if (i > 0) Divider(height: 0.5, color: AppColors.hairline.withValues(alpha: 0.14)),
+            if (i > 0) Divider(height: 0.5, color: context.appColors.hairline.withValues(alpha: 0.14)),
             SizedBox(
               height: 48,
               child: Row(
@@ -276,7 +276,7 @@ class _DailyCard extends StatelessWidget {
                   Expanded(
                     child: Row(
                       children: [
-                        SizedBox(width: 30, child: Text('${days[i].min.round()}°', textAlign: TextAlign.end, style: AppTextStyles.callout.copyWith(color: AppColors.tertiaryLabel))),
+                        SizedBox(width: 30, child: Text('${days[i].min.round()}°', textAlign: TextAlign.end, style: AppTextStyles.callout.copyWith(color: context.appColors.tertiaryLabel))),
                         const SizedBox(width: 8),
                         Expanded(child: _RangeBar(start: (days[i].min - lo) / span, end: (days[i].max - lo) / span)),
                         const SizedBox(width: 8),
@@ -309,7 +309,7 @@ class _RangeBar extends StatelessWidget {
         height: 6,
         child: Stack(
           children: [
-            Container(decoration: BoxDecoration(color: AppColors.fill, borderRadius: BorderRadius.circular(3))),
+            Container(decoration: BoxDecoration(color: context.appColors.fill, borderRadius: BorderRadius.circular(3))),
             Positioned(
               left: left,
               width: width,

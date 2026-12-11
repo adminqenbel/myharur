@@ -100,7 +100,7 @@ class _PhoneSignInSheetState extends State<_PhoneSignInSheet> {
                 ? [
                     Text(t.addPhoneSignIn, style: AppTextStyles.title2),
                     const SizedBox(height: 6),
-                    Text(t.addPhoneSignInSub, style: AppTextStyles.subheadline.copyWith(color: AppColors.secondaryLabel)),
+                    Text(t.addPhoneSignInSub, style: AppTextStyles.subheadline.copyWith(color: context.appColors.secondaryLabel)),
                     const SizedBox(height: 16),
                     TextField(
                       controller: _phone,
@@ -118,7 +118,7 @@ class _PhoneSignInSheetState extends State<_PhoneSignInSheet> {
                 : [
                     Text(t.otpTitle, style: AppTextStyles.title2),
                     const SizedBox(height: 6),
-                    Text(t.otpSubtitle(_sentTo, AuthService.phoneOtpLength), style: AppTextStyles.subheadline.copyWith(color: AppColors.secondaryLabel)),
+                    Text(t.otpSubtitle(_sentTo, AuthService.phoneOtpLength), style: AppTextStyles.subheadline.copyWith(color: context.appColors.secondaryLabel)),
                     const SizedBox(height: 16),
                     TextField(
                       controller: _code,

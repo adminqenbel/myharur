@@ -56,7 +56,7 @@ class _ForcePasswordPageState extends State<ForcePasswordPage> {
   Widget build(BuildContext context) {
     final t = context.t;
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       body: SafeArea(
         child: SingleChildScrollView(
           keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
@@ -66,7 +66,7 @@ class _ForcePasswordPageState extends State<ForcePasswordPage> {
             children: [
               Text(t.forcePwTitle, style: AppTextStyles.title1),
               const SizedBox(height: 8),
-              Text(t.forcePwSub, style: AppTextStyles.subheadline.copyWith(color: AppColors.secondaryLabel)),
+              Text(t.forcePwSub, style: AppTextStyles.subheadline.copyWith(color: context.appColors.secondaryLabel)),
               const SizedBox(height: 24),
               TextField(
                 controller: _pw,
@@ -75,7 +75,7 @@ class _ForcePasswordPageState extends State<ForcePasswordPage> {
                 decoration: InputDecoration(
                   labelText: t.newPassword,
                   suffixIcon: IconButton(
-                    icon: Icon(_obscure ? Icons.visibility_outlined : Icons.visibility_off_outlined, color: AppColors.tertiaryLabel),
+                    icon: Icon(_obscure ? Icons.visibility_outlined : Icons.visibility_off_outlined, color: context.appColors.tertiaryLabel),
                     onPressed: () => setState(() => _obscure = !_obscure),
                   ),
                 ),

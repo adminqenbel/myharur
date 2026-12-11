@@ -13,7 +13,7 @@ class SuspendedPage extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = context.t;
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       body: SafeArea(
         child: Center(
           child: Padding(
@@ -25,7 +25,7 @@ class SuspendedPage extends StatelessWidget {
                 const SizedBox(height: 20),
                 Text(t.suspendedTitle, textAlign: TextAlign.center, style: AppTextStyles.title1),
                 const SizedBox(height: 10),
-                Text(t.suspendedBody, textAlign: TextAlign.center, style: AppTextStyles.subheadline.copyWith(color: AppColors.secondaryLabel)),
+                Text(t.suspendedBody, textAlign: TextAlign.center, style: AppTextStyles.subheadline.copyWith(color: context.appColors.secondaryLabel)),
                 const SizedBox(height: 28),
                 PrimaryButton(label: t.contactSupport, tinted: true, icon: Icons.mail_rounded, onPressed: () => safeLaunch('mailto:adminqenbel@gmail.com?subject=MyHarur%20account%20suspended')),
                 const SizedBox(height: 8),

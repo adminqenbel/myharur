@@ -266,7 +266,7 @@ class _SubmitAlertPageState extends State<SubmitAlertPage> {
     final canEmergency = AuthService.currentProfile.hasEmergencyPrivilege;
 
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       appBar: AppBar(
         leadingWidth: 100,
         leading: Align(alignment: Alignment.centerLeft, child: TextButton(onPressed: () => Navigator.of(context).pop(), child: Text(t.cancel))),
@@ -336,7 +336,7 @@ class _SubmitAlertPageState extends State<SubmitAlertPage> {
                             autocorrect: false,
                             style: AppTextStyles.body,
                             decoration: _bare(isEvent ? t.eventRegLink : (isJob ? t.jobApplyLink : t.linkOptional))
-                                .copyWith(prefixIcon: const Icon(Icons.link_rounded, color: AppColors.tertiaryLabel)),
+                                .copyWith(prefixIcon: Icon(Icons.link_rounded, color: context.appColors.tertiaryLabel)),
                           ),
                         ),
                     ],
@@ -421,7 +421,7 @@ class _SubmitAlertPageState extends State<SubmitAlertPage> {
         ),
         GroupedRow(
           icon: Icons.event_available_rounded,
-          iconColor: AppColors.tertiaryLabel,
+          iconColor: context.appColors.tertiaryLabel,
           title: t.eventEnds,
           value: _endsAt == null ? t.notSet : _formatDateTime(_endsAt!),
           chevron: true,
@@ -429,13 +429,13 @@ class _SubmitAlertPageState extends State<SubmitAlertPage> {
         ),
         GroupedRow(
           icon: Icons.today_rounded,
-          iconColor: AppColors.tertiaryLabel,
+          iconColor: context.appColors.tertiaryLabel,
           title: t.eventAllDay,
           trailing: Switch.adaptive(value: _allDay, onChanged: (v) => setState(() => _allDay = v)),
         ),
         GroupedRow(
           icon: Icons.confirmation_number_outlined,
-          iconColor: AppColors.tertiaryLabel,
+          iconColor: context.appColors.tertiaryLabel,
           title: t.eventPaid,
           trailing: Switch.adaptive(value: _isPaid, onChanged: (v) => setState(() => _isPaid = v)),
         ),
@@ -516,7 +516,7 @@ class _SubmitAlertPageState extends State<SubmitAlertPage> {
                   child: Container(
                     width: 84,
                     height: 84,
-                    decoration: ShapeDecoration(color: AppColors.fill, shape: squircle(14)),
+                    decoration: ShapeDecoration(color: context.appColors.fill, shape: squircle(14)),
                     child: _addingPhoto
                         ? const Center(child: SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.2)))
                         : Column(mainAxisAlignment: MainAxisAlignment.center, children: [

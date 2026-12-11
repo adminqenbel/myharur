@@ -98,7 +98,7 @@ class _ModerationPageState extends State<ModerationPage> {
   Widget build(BuildContext context) {
     final t = context.t;
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       body: CustomScrollView(
         slivers: [
           LargeTitleSliver(title: t.reviewTitle, showBack: !widget.asTab),
@@ -122,7 +122,7 @@ class _ModerationPageState extends State<ModerationPage> {
             SliverToBoxAdapter(
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
-                child: Text(t.reviewCount(_queue.length), style: AppTextStyles.callout.copyWith(color: AppColors.secondaryLabel)),
+                child: Text(t.reviewCount(_queue.length), style: AppTextStyles.callout.copyWith(color: context.appColors.secondaryLabel)),
               ),
             ),
             SliverPadding(
@@ -139,6 +139,7 @@ class _ModerationPageState extends State<ModerationPage> {
               ),
             ),
           ],
+          const SliverBottomInset(),
         ],
       ),
     );
@@ -160,7 +161,9 @@ class _ReviewCard extends StatelessWidget {
     final flags = alert.moderationFlags.where(flagLabels.containsKey).map((f) => flagLabels[f]!).toList();
 
     return AppCard(
-      color: alert.emergencyTagged ? const Color(0xFFFFF4F3) : AppColors.card,
+      color: alert.emergencyTagged
+          ? Color.alphaBlend(Theme.of(context).colorScheme.error.withValues(alpha: .10), context.appColors.card)
+          : null,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -191,12 +194,12 @@ class _ReviewCard extends StatelessWidget {
           const SizedBox(height: 12),
           Text(alert.title, style: AppTextStyles.headline),
           const SizedBox(height: 4),
-          Text(alert.body, style: AppTextStyles.subheadline.copyWith(color: AppColors.secondaryLabel)),
+          Text(alert.body, style: AppTextStyles.subheadline.copyWith(color: context.appColors.secondaryLabel)),
           if (alert.linkUrl != null && alert.linkUrl!.isNotEmpty)
             Padding(
               padding: const EdgeInsets.only(top: 8),
               child: Row(children: [
-                const Icon(Icons.link_rounded, size: 16, color: AppColors.tertiaryLabel),
+                Icon(Icons.link_rounded, size: 16, color: context.appColors.tertiaryLabel),
                 const SizedBox(width: 6),
                 Expanded(child: Text(alert.linkUrl!, style: AppTextStyles.footnote, maxLines: 1, overflow: TextOverflow.ellipsis)),
               ]),

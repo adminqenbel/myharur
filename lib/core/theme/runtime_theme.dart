@@ -2,19 +2,25 @@ import 'package:flutter/material.dart';
 import '../models/runtime_manifest.dart';
 import '../services/runtime_assets.dart';
 
-Color runtimePalette(String name) => switch (name) {
-      'indigo' => const Color(0xFF4B3DBB),
-      'teal' => const Color(0xFF006B60),
+Color runtimePalette(String name, {Brightness brightness = Brightness.light}) =>
+    switch ((name, brightness)) {
+      ('indigo', Brightness.dark) => const Color(0xFFB8ADFF),
+      ('teal', Brightness.dark) => const Color(0xFF65DAC7),
+      (_, Brightness.dark) => const Color(0xFF85BFFF),
+      ('indigo', _) => const Color(0xFF4B3DBB),
+      ('teal', _) => const Color(0xFF006B60),
       _ => const Color(0xFF007AFF),
     };
 ThemeData buildRuntimeTheme(ThemeData base, RuntimeManifest manifest) {
-  final color = runtimePalette(manifest.theme['palette']);
+  final color = runtimePalette(manifest.theme['palette'], brightness: base.brightness);
   final font = RuntimeAssets.instance
           .fontFor(manifest.assets[manifest.branding['font']]) ??
       'Inter';
-  final background = switch (manifest.theme['background']) {
-    'white' => Colors.white,
-    'blue_tint' => const Color(0xFFEDF4FC),
+  final background = switch ((manifest.theme['background'], base.brightness)) {
+    ('blue_tint', Brightness.dark) => const Color(0xFF111B2C),
+    (_, Brightness.dark) => base.scaffoldBackgroundColor,
+    ('white', _) => Colors.white,
+    ('blue_tint', _) => const Color(0xFFEDF4FC),
     _ => const Color(0xFFF2F2F7),
   };
   return base.copyWith(
@@ -24,6 +30,7 @@ ThemeData buildRuntimeTheme(ThemeData base, RuntimeManifest manifest) {
     primaryTextTheme: base.primaryTextTheme.apply(fontFamily: font),
     appBarTheme: base.appBarTheme.copyWith(
         backgroundColor: background,
+        iconTheme: base.appBarTheme.iconTheme?.copyWith(color: color),
         titleTextStyle:
             base.appBarTheme.titleTextStyle?.copyWith(fontFamily: font)),
     textButtonTheme: TextButtonThemeData(

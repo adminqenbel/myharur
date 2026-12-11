@@ -22,7 +22,7 @@ class _ErrorScaffold extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: AppColors.background,
+      color: Theme.of(context).scaffoldBackgroundColor,
       child: SafeArea(
         child: Center(
           child: SingleChildScrollView(
@@ -44,7 +44,7 @@ class _ErrorScaffold extends StatelessWidget {
                   const SizedBox(height: 24),
                   Text(title, textAlign: TextAlign.center, style: AppTextStyles.title1),
                   const SizedBox(height: 10),
-                  Text(body, textAlign: TextAlign.center, style: AppTextStyles.callout.copyWith(color: AppColors.secondaryLabel)),
+                  Text(body, textAlign: TextAlign.center, style: AppTextStyles.callout.copyWith(color: context.appColors.secondaryLabel)),
                   const SizedBox(height: 30),
                   for (final a in actions) ...[a, const SizedBox(height: 10)],
                 ],
@@ -148,7 +148,7 @@ class OfflinePage extends StatelessWidget {
     final t = context.t;
     return _ErrorScaffold(
       icon: Icons.wifi_off_rounded,
-      color: AppColors.tertiaryLabel,
+      color: context.appColors.tertiaryLabel,
       title: t.offlineTitle,
       body: t.offlineBody,
       actions: [PrimaryButton(label: t.tryAgain, icon: Icons.refresh_rounded, onPressed: onRetry)],
@@ -184,8 +184,8 @@ class FriendlyErrorBox extends StatelessWidget {
     return Container(
       alignment: Alignment.center,
       padding: const EdgeInsets.all(16),
-      color: AppColors.background,
-      child: const Icon(Icons.error_outline_rounded, color: AppColors.tertiaryLabel, size: 32),
+      color: Theme.of(context).scaffoldBackgroundColor,
+      child: Icon(Icons.error_outline_rounded, color: context.appColors.tertiaryLabel, size: 32),
     );
   }
 }

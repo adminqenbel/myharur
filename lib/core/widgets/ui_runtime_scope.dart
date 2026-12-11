@@ -44,8 +44,9 @@ extension UiScreenPresentation on UiScreenConfig {
       alignment == 'center' ? TextAlign.center : TextAlign.start;
   Color colorFor(BuildContext context) => accent == 'brand'
       ? runtimePalette(
-          UiRuntimeScope.configOf(context).manifest.theme['palette'])
-      : color;
+          UiRuntimeScope.configOf(context).manifest.theme['palette'],
+          brightness: Theme.of(context).brightness)
+      : runtimePalette(accent, brightness: Theme.of(context).brightness);
   MainAxisAlignment get mainAlignment => switch (verticalAlignment) {
         'center' => MainAxisAlignment.center,
         'end' => MainAxisAlignment.end,
@@ -118,7 +119,7 @@ class RuntimeScreenBlock extends StatelessWidget {
                   border: Border.all(
                       color: config.colorFor(context).withValues(alpha: .3)),
                   borderRadius: BorderRadius.circular(config.radius),
-                  color: AppColors.card)
+                  color: context.appColors.card)
               : null,
           child: Theme(
             data: Theme.of(context).copyWith(

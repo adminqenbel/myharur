@@ -121,7 +121,7 @@ class _StepScaffold extends StatelessWidget {
                                           decoration: BoxDecoration(
                                               color: i < step
                                                   ? ui.colorFor(context)
-                                                  : AppColors.separator,
+                                                  : context.appColors.separator,
                                               borderRadius:
                                                   BorderRadius.circular(2))),
                                     )))),
@@ -148,7 +148,7 @@ class _StepScaffold extends StatelessWidget {
                                 ui.label(
                                     context, '${stepName}_subtitle', subtitle),
                                 style: AppTextStyles.callout
-                                    .copyWith(color: AppColors.secondaryLabel),
+                                    .copyWith(color: context.appColors.secondaryLabel),
                                 textAlign: ui.textAlign),
                           ]),
                       'notice': RuntimeScreenNotice(config: ui),
@@ -395,7 +395,7 @@ class _PasswordStepState extends State<_PasswordStep> {
                     _obscure
                         ? Icons.visibility_outlined
                         : Icons.visibility_off_outlined,
-                    color: AppColors.tertiaryLabel),
+                    color: context.appColors.tertiaryLabel),
                 onPressed: () => setState(() => _obscure = !_obscure),
               ),
             ),

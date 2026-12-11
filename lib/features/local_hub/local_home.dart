@@ -5,6 +5,7 @@ import '../../core/models/weather.dart';
 import '../map/location_services.dart';
 import '../news/news_page.dart';
 import '../reports/alert_widgets.dart';
+import '../weather/inline_weather.dart';
 import '../weather/weather_page.dart';
 import 'local_activity.dart';
 import 'local_data.dart';
@@ -70,23 +71,7 @@ class LocalHome extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Row(mainAxisAlignment: MainAxisAlignment.end, children: [
-            ValueListenableBuilder(
-              valueListenable: LocalTown.selected,
-              builder: (context, town, _) => TextButton.icon(
-                icon: const Icon(Icons.location_on_outlined),
-                label: Text(LocalTown.name(context, town)),
-                onPressed: () => _chooseTown(context),
-              ),
-            ),
-            if (onSignIn == null)
-              IconButton(
-                tooltip:
-                    lt(context, 'Notification inbox', 'அறிவிப்புப் பெட்டி'),
-                onPressed: () => localOpen(context, const LocalInboxPage()),
-                icon: const Icon(Icons.notifications_outlined),
-              ),
-          ]),
+          LocalConditions(showInbox: onSignIn == null),
           OutlinedButton.icon(
             onPressed: () =>
                 localOpen(context, _LocalSearchPage(onSignIn: onSignIn)),
@@ -134,6 +119,48 @@ class LocalHome extends StatelessWidget {
 
   void _directory(BuildContext context, LocalDirectory directory) =>
       localOpen(context, LocalDirectoryPage(directory, onSignIn: onSignIn));
+}
+
+class LocalConditions extends StatelessWidget {
+  const LocalConditions({super.key, this.showInbox = false});
+
+  final bool showInbox;
+
+  @override
+  Widget build(BuildContext context) => ValueListenableBuilder(
+        valueListenable: LocalTown.selected,
+        builder: (context, town, _) => Row(
+          children: [
+            Expanded(
+              child: Wrap(
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  TextButton.icon(
+                    icon: const Icon(Icons.location_on_outlined, size: 16),
+                    label: Text(LocalTown.name(context, town)),
+                    onPressed: () => _chooseTown(context),
+                    style: TextButton.styleFrom(
+                      padding: const EdgeInsets.symmetric(horizontal: 6),
+                      textStyle: Theme.of(context).textTheme.labelMedium?.copyWith(fontSize: 13),
+                    ),
+                  ),
+                  InlineWeather(
+                    location: town,
+                    onTap: () => openLocalWeather(context),
+                  ),
+                ],
+              ),
+            ),
+            if (showInbox)
+              IconButton(
+                tooltip:
+                    lt(context, 'Notification inbox', 'அறிவிப்புப் பெட்டி'),
+                onPressed: () => localOpen(context, const LocalInboxPage()),
+                icon: const Icon(Icons.notifications_outlined),
+              ),
+          ],
+        ),
+      );
 
   Future<void> _chooseTown(BuildContext context) async {
     final choice = await showModalBottomSheet<String>(
@@ -153,20 +180,10 @@ class LocalHome extends StatelessWidget {
               title: Text(LocalTown.name(context, town)),
               onTap: () => Navigator.pop(context, town.id),
             ),
-          ListTile(
-            leading: const Icon(Icons.cloud_outlined),
-            title: Text(lt(context, 'Open local weather',
-                'உள்ளூர் வானிலையைத் திறக்கவும்')),
-            onTap: () => Navigator.pop(context, 'weather'),
-          ),
         ],
       )),
     );
     if (choice == null || !context.mounted) return;
-    if (choice == 'weather') {
-      await openLocalWeather(context);
-      return;
-    }
     if (choice != 'device') {
       await LocalTown.select(
           WeatherLocation.all.firstWhere((town) => town.id == choice));
@@ -192,7 +209,6 @@ class LocalHome extends StatelessWidget {
         distance(WeatherLocation.harur) <= distance(WeatherLocation.dharmapuri)
             ? WeatherLocation.harur
             : WeatherLocation.dharmapuri);
-    if (context.mounted) await openLocalWeather(context);
   }
 }
 

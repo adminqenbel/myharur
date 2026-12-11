@@ -293,7 +293,7 @@ class _AuthPageState extends State<AuthPage> with WidgetsBindingObserver {
                                               onPressed: widget.onGuest,
                                               style: TextButton.styleFrom(
                                                   foregroundColor:
-                                                      AppColors.secondaryLabel,
+                                                      context.appColors.secondaryLabel,
                                                   textStyle:
                                                       AppTextStyles.caption1,
                                                   minimumSize:
@@ -378,7 +378,7 @@ class _AuthPageState extends State<AuthPage> with WidgetsBindingObserver {
                 _obscure
                     ? Icons.visibility_outlined
                     : Icons.visibility_off_outlined,
-                color: AppColors.tertiaryLabel),
+                color: context.appColors.tertiaryLabel),
             onPressed: () => setState(() => _obscure = !_obscure),
           ),
         ),
@@ -457,7 +457,7 @@ class _OtpButton extends StatelessWidget {
             constraints: const BoxConstraints(minHeight: 54),
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
             decoration:
-                ShapeDecoration(color: Colors.white, shape: squircle(17)),
+                ShapeDecoration(color: context.appColors.card, shape: squircle(17)),
             child: Center(
               child: Row(
                 mainAxisSize: MainAxisSize.min,
@@ -507,7 +507,7 @@ class _GoogleButton extends StatelessWidget {
             constraints: const BoxConstraints(minHeight: 54),
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
             decoration:
-                ShapeDecoration(color: Colors.white, shape: squircle(17)),
+                ShapeDecoration(color: context.appColors.card, shape: squircle(17)),
             child: Center(
               child: loading
                   ? const SizedBox(

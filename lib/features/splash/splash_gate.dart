@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../../core/brand/writing_wordmark.dart';
 import '../../core/services/auth_service.dart';
+import '../../core/theme/app_theme.dart';
 import '../../core/widgets/ui.dart';
 import '../../core/widgets/ui_runtime_scope.dart';
 
@@ -105,11 +106,11 @@ class _SplashGateState extends State<SplashGate>
                 behavior: HitTestBehavior.opaque,
                 onTap: _openWhenReady,
                 child: AnnotatedRegion<SystemUiOverlayStyle>(
-                  value: const SystemUiOverlayStyle(
-                      statusBarColor: Colors.transparent,
-                      statusBarIconBrightness: Brightness.dark),
+                  value: AppTheme.overlayStyle(Theme.of(context).brightness),
                   child: Material(
-                    color: Colors.white,
+                    color: Theme.of(context).brightness == Brightness.dark
+                        ? Theme.of(context).scaffoldBackgroundColor
+                        : Colors.white,
                     child: Center(
                         child: Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 36),

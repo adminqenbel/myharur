@@ -22,13 +22,13 @@ class PrivacyPage extends StatelessWidget {
             children: [
               Text(header, style: AppTextStyles.headline),
               const SizedBox(height: 6),
-              Text(body, style: AppTextStyles.subheadline.copyWith(color: AppColors.secondaryLabel, height: 1.4)),
+              Text(body, style: AppTextStyles.subheadline.copyWith(color: context.appColors.secondaryLabel, height: 1.4)),
             ],
           ),
         );
 
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       body: CustomScrollView(
         slivers: [
           LargeTitleSliver(title: t.privacyTitle, showBack: true),

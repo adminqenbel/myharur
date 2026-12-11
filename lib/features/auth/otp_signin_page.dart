@@ -221,7 +221,7 @@ class _OtpSignInPageState extends State<OtpSignInPage> {
         const SizedBox(height: 8),
         Text(t.otpSubtitle(_sentTo, _digits),
             style: AppTextStyles.subheadline
-                .copyWith(color: AppColors.secondaryLabel)),
+                .copyWith(color: context.appColors.secondaryLabel)),
         const SizedBox(height: 18),
         OtpCodeInput(
           controller: _code,

@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import '../../core/l10n/locale_controller.dart';
 import '../../core/models/alert.dart';
 import '../../core/models/news_article.dart';
-import '../../core/models/weather.dart';
 import '../../core/models/ui_runtime_config.dart';
 import '../../core/services/ui_runtime_service.dart';
 import '../../core/services/alerts_service.dart';
@@ -21,19 +20,19 @@ import '../local_hub/local_data.dart';
 import '../local_hub/local_home.dart';
 import '../news/news_page.dart' show categoryColor, newsCategoryName;
 import '../reports/alert_widgets.dart';
-import '../weather/weather_teaser.dart';
 import 'runtime_blocks.dart';
 import '../runtime/runtime_features.dart';
 import '../../core/widgets/ui_runtime_scope.dart';
 
 // ==============================================================================
-// HOME: three sliding rails (weather, latest reports, latest news). Swipe sideways inside a rail;
+// HOME: latest news and reports in sliding rails. Swipe sideways inside a rail;
 // "See all" jumps to the full tab. Pull down to refresh everything.
 // ==============================================================================
 class HomePage extends StatefulWidget {
   final UiRuntimeConfig? runtimeOverride;
   final UiRuntimeService? runtimeService;
-  const HomePage({super.key, this.runtimeOverride, this.runtimeService});
+  final int reportRevision;
+  const HomePage({super.key, this.runtimeOverride, this.runtimeService, this.reportRevision = 0});
 
   @override
   State<HomePage> createState() => _HomePageState();
@@ -69,6 +68,12 @@ class _HomePageState extends State<HomePage> {
     _runtime.removeListener(_onRuntimeChanged);
     FeatureFlagService.changes.removeListener(_onFlagsChanged);
     super.dispose();
+  }
+
+  @override
+  void didUpdateWidget(covariant HomePage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.reportRevision != oldWidget.reportRevision) _load();
   }
 
   void _onFlagsChanged() { if (mounted) { setState(() {}); _load(); } }
@@ -148,15 +153,22 @@ class _HomePageState extends State<HomePage> {
     final first = profile.fullName.trim().isEmpty
         ? ''
         : profile.fullName.trim().split(RegExp(r'\s+')).first;
+    final blocks = runtime.blocks.where((block) => block.visible).toList();
+    final feedSlots = [
+      for (final (index, block) in blocks.indexed)
+        if (block.type == 'news' || block.type == 'reports') index,
+    ];
+    final feeds = [
+      ...blocks.where((block) => block.type == 'news'),
+      ...blocks.where((block) => block.type == 'reports'),
+    ];
+    for (final (index, slot) in feedSlots.indexed) {
+      blocks[slot] = feeds[index];
+    }
 
     return CustomScrollView(
       slivers: [
-        LargeTitleSliver(
-            title: t.tabHome,
-            trailing: BarIconButton(
-                icon: Icons.add_rounded,
-                tooltip: t.report,
-                onTap: _openSubmit)),
+        LargeTitleSliver(title: t.tabHome),
         refreshSliver(_refresh),
         SliverToBoxAdapter(
           child: Padding(
@@ -166,7 +178,7 @@ class _HomePageState extends State<HomePage> {
                   ? _greeting(context)
                   : '${_greeting(context)}, $first',
               style: AppTextStyles.title3.copyWith(
-                  color: AppColors.secondaryLabel, fontWeight: FontWeight.w500),
+                  color: context.appColors.secondaryLabel, fontWeight: FontWeight.w500),
             ),
           ),
         ),
@@ -184,60 +196,47 @@ class _HomePageState extends State<HomePage> {
             ),
           ),
         if (_local)
-          SliverToBoxAdapter(child: LocalHome(onNews: () => TownShell.goTo(context, AppTab.news))),
+          SliverToBoxAdapter(child: LocalHome(onNews: () => TownShell.goTo(context, AppTab.news)))
+        else if (blocks.any((block) => block.type == 'weather'))
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.gutter),
+              child: IgnorePointer(
+                ignoring: widget.runtimeOverride != null,
+                child: const LocalConditions(),
+              ),
+            ),
+          ),
         const SliverToBoxAdapter(child: RuntimeSlot('home_top')),
         const SliverToBoxAdapter(child: RuntimeFeatureLinks()),
-        for (final block in runtime.blocks)
-          if (block.visible &&
-              (block.type != 'events' ||
+        for (final slot in blocks)
+          if (slot.type != 'weather' &&
+              (slot.type != 'events' ||
                   FeatureFlagService.isEnabled('events')) &&
-              (block.type != 'jobs' || FeatureFlagService.isEnabled('jobs')))
-            SliverPadding(
-              key: ValueKey(block.id),
-              padding: EdgeInsets.only(
-                  bottom: block.type == 'sponsored'
-                      ? 0
-                      : (runtime.compact ? 12 : 22)),
-              sliver: SliverIgnorePointer(
-                  ignoring: widget.runtimeOverride != null,
-                  sliver: _runtimeBlock(context, block)),
-            ),
+              (slot.type != 'jobs' || FeatureFlagService.isEnabled('jobs')))
+            _homeSection(context, slot, runtime.compact),
         const SliverToBoxAdapter(child: RuntimeSlot('home_bottom')),
         const SliverToBoxAdapter(child: SizedBox(height: 24)),
+        const SliverBottomInset(),
       ],
     );
   }
+
+  Widget _homeSection(BuildContext context, UiBlock block, bool compact) =>
+      SliverPadding(
+        key: ValueKey(block.id),
+        padding: EdgeInsets.only(
+            bottom: block.type == 'sponsored' ? 0 : (compact ? 12 : 22)),
+        sliver: SliverIgnorePointer(
+            ignoring: widget.runtimeOverride != null,
+            sliver: _runtimeBlock(context, block)),
+      );
 
   Widget _runtimeBlock(BuildContext context, UiBlock block) {
     final t = context.t;
     String label(String fallback) => block.localized(
         block.title, Localizations.localeOf(context).languageCode, fallback);
     return switch (block.type) {
-      'weather' => SliverToBoxAdapter(
-          child: Rail(
-            bottomSpacing: 0,
-            title: label(t.railWeather),
-            height: 132,
-            onSeeAll: () => _local ? openLocalWeather(context) : TownShell.goTo(context, AppTab.weather),
-            children: [
-              if (_local)
-                ValueListenableBuilder(
-                  valueListenable: LocalTown.selected,
-                  builder: (context, town, _) => WeatherTeaser(
-                      key: ValueKey(town.id), location: town,
-                      onTap: () => openLocalWeather(context)),
-                )
-              else ...[
-                WeatherTeaser(
-                  location: WeatherLocation.harur,
-                  onTap: () => TownShell.goTo(context, AppTab.weather)),
-                WeatherTeaser(
-                  location: WeatherLocation.dharmapuri,
-                  onTap: () => TownShell.goTo(context, AppTab.weather)),
-              ],
-            ],
-          ),
-        ),
       'reports' => SliverToBoxAdapter(
           child: Rail(
             bottomSpacing: 0,
@@ -388,12 +387,12 @@ class _RailState extends State<Rail> {
           onTap: widget.onEmptyTap,
           child: Row(children: [
             Icon(widget.emptyIcon ?? Icons.inbox_rounded,
-                color: AppColors.tertiaryLabel),
+                color: context.appColors.tertiaryLabel),
             const SizedBox(width: 12),
             Expanded(
                 child: Text(widget.emptyText ?? '',
                     style: AppTextStyles.subheadline
-                        .copyWith(color: AppColors.secondaryLabel))),
+                        .copyWith(color: context.appColors.secondaryLabel))),
           ]),
         ),
       );
@@ -429,14 +428,14 @@ class _RailState extends State<Rail> {
                         const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
                     child: Text(t.seeAll,
                         style: AppTextStyles.subheadline.copyWith(
-                            color: AppColors.primary,
+                            color: Theme.of(context).colorScheme.primary,
                             fontWeight: FontWeight.w600)),
                   ),
                 ),
               ],
             ),
           ),
-          SizedBox(height: widget.height, child: body),
+          if (items.isEmpty) body else SizedBox(height: widget.height, child: body),
           if (items.length > 1)
             Padding(
               padding: const EdgeInsets.only(top: 10),
@@ -452,8 +451,8 @@ class _RailState extends State<Rail> {
                       height: 6,
                       decoration: BoxDecoration(
                           color: i == _page
-                              ? AppColors.primary
-                              : AppColors.separator,
+                              ? Theme.of(context).colorScheme.primary
+                              : context.appColors.separator,
                           borderRadius: BorderRadius.circular(3)),
                     ),
                 ],
@@ -499,8 +498,8 @@ class _NewsRailCard extends StatelessWidget {
                       style: AppTextStyles.footnote,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis)),
-              const Icon(Icons.open_in_new_rounded,
-                  size: 15, color: AppColors.tertiaryLabel),
+              Icon(Icons.open_in_new_rounded,
+                  size: 15, color: context.appColors.tertiaryLabel),
             ]),
           ],
         ),

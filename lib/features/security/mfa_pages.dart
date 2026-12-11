@@ -79,7 +79,7 @@ class _MfaEnrollPageState extends State<MfaEnrollPage> {
   Widget build(BuildContext context) {
     final t = context.t;
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       appBar: widget.mandatory ? null : AppBar(title: Text(t.mfaTitle)),
       body: SafeArea(
         child: _loading
@@ -92,10 +92,10 @@ class _MfaEnrollPageState extends State<MfaEnrollPage> {
                       if (widget.mandatory) ...[
                         Text(t.mfaTitle, style: AppTextStyles.title1),
                         const SizedBox(height: 8),
-                        Text(t.mfaRequired, style: AppTextStyles.callout.copyWith(color: AppColors.secondaryLabel)),
+                        Text(t.mfaRequired, style: AppTextStyles.callout.copyWith(color: context.appColors.secondaryLabel)),
                         const SizedBox(height: 22),
                       ],
-                      Text(t.mfaScan, style: AppTextStyles.subheadline.copyWith(color: AppColors.secondaryLabel)),
+                      Text(t.mfaScan, style: AppTextStyles.subheadline.copyWith(color: context.appColors.secondaryLabel)),
                       const SizedBox(height: 16),
                       Center(
                         child: Container(
@@ -114,7 +114,7 @@ class _MfaEnrollPageState extends State<MfaEnrollPage> {
                         },
                         child: Container(
                           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-                          decoration: ShapeDecoration(color: AppColors.fill, shape: squircle(14)),
+                          decoration: ShapeDecoration(color: context.appColors.fill, shape: squircle(14)),
                           child: Row(
                             mainAxisAlignment: MainAxisAlignment.center,
                             children: [
@@ -195,7 +195,7 @@ class _MfaChallengePageState extends State<MfaChallengePage> {
   Widget build(BuildContext context) {
     final t = context.t;
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       body: SafeArea(
         child: Center(
           child: SingleChildScrollView(
@@ -210,7 +210,7 @@ class _MfaChallengePageState extends State<MfaChallengePage> {
                   const SizedBox(height: 22),
                   Text(t.mfaChallengeTitle, textAlign: TextAlign.center, style: AppTextStyles.title1),
                   const SizedBox(height: 8),
-                  Text(t.mfaChallengeSub, textAlign: TextAlign.center, style: AppTextStyles.callout.copyWith(color: AppColors.secondaryLabel)),
+                  Text(t.mfaChallengeSub, textAlign: TextAlign.center, style: AppTextStyles.callout.copyWith(color: context.appColors.secondaryLabel)),
                   const SizedBox(height: 26),
                   TextField(
                     controller: _code,

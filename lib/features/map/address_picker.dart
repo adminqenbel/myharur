@@ -166,7 +166,7 @@ class _LocationPickerPageState extends State<LocationPickerPage> {
     final hasText = _address.text.trim().isNotEmpty;
 
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       body: Stack(
         children: [
           // ── map ────────────────────────────────────────────────────────────
@@ -258,7 +258,7 @@ class _LocationPickerPageState extends State<LocationPickerPage> {
                                 child: Padding(
                                   padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
                                   child: Row(children: [
-                                    const Icon(Icons.place_outlined, size: 20, color: AppColors.tertiaryLabel),
+                                    Icon(Icons.place_outlined, size: 20, color: context.appColors.tertiaryLabel),
                                     const SizedBox(width: 10),
                                     Expanded(child: Text(r.label, maxLines: 2, overflow: TextOverflow.ellipsis, style: AppTextStyles.subheadline)),
                                   ]),

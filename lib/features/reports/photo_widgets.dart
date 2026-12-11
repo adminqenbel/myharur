@@ -32,7 +32,7 @@ class _NetworkPhotoState extends State<NetworkPhoto> {
     Widget placeholder(Widget child) => Container(
           width: widget.width,
           height: widget.height,
-          color: AppColors.fill,
+          color: context.appColors.fill,
           alignment: Alignment.center,
           child: child,
         );
@@ -45,14 +45,14 @@ class _NetworkPhotoState extends State<NetworkPhoto> {
             return placeholder(const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2)));
           }
           final url = snap.data;
-          if (url == null) return placeholder(const Icon(Icons.image_not_supported_outlined, color: AppColors.tertiaryLabel));
+          if (url == null) return placeholder(Icon(Icons.image_not_supported_outlined, color: context.appColors.tertiaryLabel));
           return Image.network(
             url,
             width: widget.width,
             height: widget.height,
             fit: widget.fit,
             gaplessPlayback: true,
-            errorBuilder: (_, __, ___) => placeholder(const Icon(Icons.broken_image_outlined, color: AppColors.tertiaryLabel)),
+            errorBuilder: (_, __, ___) => placeholder(Icon(Icons.broken_image_outlined, color: context.appColors.tertiaryLabel)),
             loadingBuilder: (context, child, progress) => progress == null ? child : placeholder(const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))),
           );
         },

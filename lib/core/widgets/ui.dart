@@ -1,3 +1,5 @@
+import 'dart:ui' show ImageFilter;
+
 import '../brand/logo_outline.dart';
 import 'package:flutter/cupertino.dart'
     show CupertinoActivityIndicator, CupertinoSliverRefreshControl;
@@ -93,7 +95,7 @@ class AppCard extends StatelessWidget {
   final EdgeInsetsGeometry padding;
   final VoidCallback? onTap;
   final double radius;
-  final Color color;
+  final Color? color;
   final Gradient? gradient;
   final bool shadow;
   final Clip clip;
@@ -104,7 +106,7 @@ class AppCard extends StatelessWidget {
     this.padding = const EdgeInsets.all(16),
     this.onTap,
     this.radius = AppSpacing.cardRadius,
-    this.color = AppColors.card,
+    this.color,
     this.gradient,
     this.shadow = true,
     this.clip = Clip.none,
@@ -115,7 +117,7 @@ class AppCard extends StatelessWidget {
     final surface = Container(
       clipBehavior: clip,
       decoration: ShapeDecoration(
-        color: gradient == null ? color : null,
+        color: gradient == null ? color ?? context.appColors.card : null,
         gradient: gradient,
         shape: squircle(radius),
       ),
@@ -138,6 +140,7 @@ class LargeTitleSliver extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
     return SliverPersistentHeader(
       pinned: true,
       delegate: _LargeTitleDelegate(
@@ -146,6 +149,9 @@ class LargeTitleSliver extends StatelessWidget {
         showBack: showBack,
         topPad: MediaQuery.paddingOf(context).top,
         onBack: () => Navigator.of(context).maybePop(),
+        colors: context.appColors,
+        background: theme.scaffoldBackgroundColor,
+        accent: theme.colorScheme.primary,
       ),
     );
   }
@@ -157,6 +163,9 @@ class _LargeTitleDelegate extends SliverPersistentHeaderDelegate {
   final bool showBack;
   final double topPad;
   final VoidCallback onBack;
+  final AppPalette colors;
+  final Color background;
+  final Color accent;
 
   static const _bar = 44.0;
   static const _large = 58.0;
@@ -167,6 +176,9 @@ class _LargeTitleDelegate extends SliverPersistentHeaderDelegate {
     required this.showBack,
     required this.topPad,
     required this.onBack,
+    required this.colors,
+    required this.background,
+    required this.accent,
   });
 
   @override
@@ -182,12 +194,11 @@ class _LargeTitleDelegate extends SliverPersistentHeaderDelegate {
 
     return DecoratedBox(
       decoration: BoxDecoration(
-        color: Color.lerp(AppColors.background, Colors.white,
+        color: Color.lerp(background, colors.card,
             t), // opaque when collapsed: no ghosting under the status bar
         border: Border(
             bottom: BorderSide(
-                color: AppColors.hairline
-                    .withValues(alpha: 0.12 * t + (t > 0.98 ? 0.1 : 0)),
+                color: colors.hairline.withValues(alpha: 0.22 * t),
                 width: 0.5)),
       ),
       child: Stack(
@@ -202,11 +213,11 @@ class _LargeTitleDelegate extends SliverPersistentHeaderDelegate {
                 if (showBack)
                   Pressable(
                     onTap: onBack,
-                    child: const Padding(
+                    child: Padding(
                       padding:
-                          EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                          const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
                       child: Icon(Icons.arrow_back_ios_new_rounded,
-                          size: 20, color: AppColors.primary),
+                          size: 20, color: accent),
                     ),
                   )
                 else
@@ -218,7 +229,7 @@ class _LargeTitleDelegate extends SliverPersistentHeaderDelegate {
                         textAlign: TextAlign.center,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: AppTextStyles.headline),
+                        style: AppTextStyles.headline.copyWith(color: colors.ink)),
                   ),
                 ),
                 SizedBox(
@@ -242,7 +253,7 @@ class _LargeTitleDelegate extends SliverPersistentHeaderDelegate {
                 child: Text(title,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: AppTextStyles.largeTitle),
+                    style: AppTextStyles.largeTitle.copyWith(color: colors.ink)),
               ),
             ),
           ),
@@ -256,7 +267,10 @@ class _LargeTitleDelegate extends SliverPersistentHeaderDelegate {
       old.title != title ||
       old.topPad != topPad ||
       old.showBack != showBack ||
-      old.trailing != trailing;
+      old.trailing != trailing ||
+      old.colors != colors ||
+      old.background != background ||
+      old.accent != accent;
 }
 
 /// Round tinted icon button for a large-title bar (e.g. the "+" report button).
@@ -269,6 +283,7 @@ class BarIconButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final accent = Theme.of(context).colorScheme.primary;
     return Pressable(
       onTap: onTap,
       haptic: true,
@@ -277,9 +292,9 @@ class BarIconButton extends StatelessWidget {
         child: Container(
           width: 34,
           height: 34,
-          decoration: const BoxDecoration(
-              color: AppColors.primaryTint, shape: BoxShape.circle),
-          child: Icon(icon, size: 20, color: AppColors.primary),
+          decoration: BoxDecoration(
+              color: accent.withValues(alpha: .12), shape: BoxShape.circle),
+          child: Icon(icon, size: 20, color: accent),
         ),
       ),
     );
@@ -306,6 +321,7 @@ class GroupedSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.appColors;
     final rows = <Widget>[];
     for (var i = 0; i < children.length; i++) {
       rows.add(children[i]);
@@ -314,7 +330,7 @@ class GroupedSection extends StatelessWidget {
             height: 0.5,
             thickness: 0.5,
             indent: dividerIndent,
-            color: AppColors.hairline.withValues(alpha: 0.14)));
+            color: colors.hairline));
       }
     }
     return Padding(
@@ -325,10 +341,10 @@ class GroupedSection extends StatelessWidget {
           if (header != null)
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 0, 16, 7),
-              child: Text(header!, style: AppTextStyles.footnote),
+              child: Text(header!, style: AppTextStyles.footnote.copyWith(color: colors.secondaryLabel)),
             ),
           Material(
-            color: AppColors.card,
+            color: colors.card,
             shape: squircle(AppSpacing.rowRadius + 4),
             clipBehavior: Clip.antiAlias,
             child: Column(children: rows),
@@ -336,7 +352,7 @@ class GroupedSection extends StatelessWidget {
           if (footer != null)
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-              child: Text(footer!, style: AppTextStyles.caption1),
+              child: Text(footer!, style: AppTextStyles.caption1.copyWith(color: colors.secondaryLabel)),
             ),
         ],
       ),
@@ -357,7 +373,7 @@ class IconTile extends StatelessWidget {
       width: size,
       height: size,
       decoration: ShapeDecoration(color: color, shape: squircle(size * 0.28)),
-      child: Icon(icon, size: size * 0.6, color: Colors.white),
+      child: Icon(icon, size: size * 0.6, color: _onAccent(context, color)),
     );
   }
 }
@@ -388,13 +404,15 @@ class GroupedRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.appColors;
+    final accent = Theme.of(context).colorScheme.primary;
     final content = Padding(
       padding: EdgeInsets.symmetric(
           horizontal: 16, vertical: subtitle != null ? 11 : 12.5),
       child: Row(
         children: [
           if (icon != null) ...[
-            IconTile(icon: icon!, color: iconColor),
+            IconTile(icon: icon!, color: iconColor == AppColors.primary ? accent : iconColor),
             const SizedBox(width: 12)
           ],
           Expanded(
@@ -403,11 +421,11 @@ class GroupedRow extends StatelessWidget {
               children: [
                 Text(title,
                     style: AppTextStyles.body
-                        .copyWith(color: titleColor ?? AppColors.ink)),
+                        .copyWith(color: titleColor == AppColors.primary ? accent : titleColor ?? colors.ink)),
                 if (subtitle != null)
                   Padding(
                       padding: const EdgeInsets.only(top: 1),
-                      child: Text(subtitle!, style: AppTextStyles.footnote)),
+                      child: Text(subtitle!, style: AppTextStyles.footnote.copyWith(color: colors.secondaryLabel))),
               ],
             ),
           ),
@@ -420,16 +438,16 @@ class GroupedRow extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                     textAlign: TextAlign.end,
                     style: AppTextStyles.body
-                        .copyWith(color: AppColors.tertiaryLabel)),
+                        .copyWith(color: colors.tertiaryLabel)),
               ),
             ),
           if (trailing != null)
             Padding(padding: const EdgeInsets.only(left: 10), child: trailing!),
           if (chevron)
-            const Padding(
-              padding: EdgeInsets.only(left: 6),
+            Padding(
+              padding: const EdgeInsets.only(left: 6),
               child: Icon(Icons.chevron_right_rounded,
-                  size: 22, color: AppColors.quaternaryLabel),
+                  size: 22, color: colors.quaternaryLabel),
             ),
         ],
       ),
@@ -462,13 +480,14 @@ class SegmentedPill extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final n = labels.length;
+    final colors = context.appColors;
     // No LayoutBuilder: the thumb is positioned with alignment fractions, so this widget can
     // be measured by parents that need intrinsic sizes (e.g. SliverFillRemaining).
     final x = n <= 1 ? 0.0 : -1.0 + 2.0 * selected / (n - 1);
     return Container(
       height: 36,
       padding: const EdgeInsets.all(2),
-      decoration: ShapeDecoration(color: AppColors.fill, shape: squircle(11)),
+      decoration: ShapeDecoration(color: colors.fill, shape: squircle(11)),
       child: Stack(
         children: [
           AnimatedAlign(
@@ -480,7 +499,7 @@ class SegmentedPill extends StatelessWidget {
               heightFactor: 1,
               child: Container(
                 decoration: ShapeDecoration(
-                  color: Colors.white,
+                  color: colors.card,
                   shape: squircle(9),
                   shadows: const [
                     BoxShadow(
@@ -510,8 +529,8 @@ class SegmentedPill extends StatelessWidget {
                         style: AppTextStyles.footnote.copyWith(
                           fontWeight: FontWeight.w600,
                           color: i == selected
-                              ? AppColors.ink
-                              : AppColors.secondaryLabel,
+                              ? colors.ink
+                              : colors.secondaryLabel,
                         ),
                         child: Text(labels[i],
                             maxLines: 1, overflow: TextOverflow.ellipsis),
@@ -543,6 +562,8 @@ class FilterPill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.appColors;
+    final accent = color == AppColors.primary ? Theme.of(context).colorScheme.primary : color;
     return Pressable(
       onTap: onTap,
       haptic: true,
@@ -552,7 +573,7 @@ class FilterPill extends StatelessWidget {
         curve: Curves.easeOutCubic,
         padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 8),
         decoration: BoxDecoration(
-          color: selected ? color : Colors.white,
+          color: selected ? accent : colors.card,
           borderRadius: BorderRadius.circular(20),
           boxShadow: selected
               ? const []
@@ -567,7 +588,7 @@ class FilterPill extends StatelessWidget {
           label,
           style: AppTextStyles.subheadline.copyWith(
               fontWeight: FontWeight.w600,
-              color: selected ? Colors.white : AppColors.ink),
+              color: selected ? _onAccent(context, accent) : colors.ink),
         ),
       ),
     );
@@ -623,7 +644,7 @@ class PrimaryButton extends StatelessWidget {
         ? Theme.of(context).colorScheme.primary
         : color;
     final enabled = onPressed != null && !loading;
-    final fg = tinted ? effectiveColor : Colors.white;
+    final fg = tinted ? _readableAccent(context, effectiveColor) : _onAccent(context, effectiveColor);
     return Pressable(
       onTap: enabled ? onPressed : null,
       haptic: true,
@@ -667,6 +688,17 @@ class PrimaryButton extends StatelessWidget {
 }
 
 // ── Tags, avatar, states ───────────────────────────────────────────────────────
+Color _onAccent(BuildContext context, Color color) =>
+    Theme.of(context).brightness == Brightness.dark &&
+            ThemeData.estimateBrightnessForColor(color) == Brightness.light
+        ? const Color(0xFF10141C)
+        : Colors.white;
+
+Color _readableAccent(BuildContext context, Color color) =>
+    Theme.of(context).brightness == Brightness.dark
+        ? Color.lerp(color, context.appColors.ink, .35)!
+        : color;
+
 class Tag extends StatelessWidget {
   final String label;
   final Color color;
@@ -675,6 +707,7 @@ class Tag extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final foreground = _readableAccent(context, color);
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
       decoration: ShapeDecoration(
@@ -683,7 +716,7 @@ class Tag extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           if (icon != null) ...[
-            Icon(icon, size: 12, color: color),
+            Icon(icon, size: 12, color: foreground),
             const SizedBox(width: 4)
           ],
           Flexible(
@@ -691,7 +724,7 @@ class Tag extends StatelessWidget {
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: AppTextStyles.caption1
-                    .copyWith(color: color, fontWeight: FontWeight.w600)),
+                    .copyWith(color: foreground, fontWeight: FontWeight.w600)),
           ),
         ],
       ),
@@ -765,9 +798,9 @@ class EmptyState extends StatelessWidget {
           Container(
             width: 64,
             height: 64,
-            decoration: const BoxDecoration(
-                color: AppColors.fill, shape: BoxShape.circle),
-            child: Icon(icon, size: 30, color: AppColors.tertiaryLabel),
+            decoration: BoxDecoration(
+                color: context.appColors.fill, shape: BoxShape.circle),
+            child: Icon(icon, size: 30, color: context.appColors.tertiaryLabel),
           ),
           const SizedBox(height: 16),
           Text(title, textAlign: TextAlign.center, style: AppTextStyles.title3),
@@ -776,7 +809,7 @@ class EmptyState extends StatelessWidget {
             Text(body!,
                 textAlign: TextAlign.center,
                 style: AppTextStyles.subheadline
-                    .copyWith(color: AppColors.secondaryLabel)),
+                    .copyWith(color: context.appColors.secondaryLabel)),
           ],
           if (actionLabel != null) ...[
             const SizedBox(height: 18),
@@ -805,6 +838,7 @@ class Banner2 extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final foreground = _readableAccent(context, color);
     return Pressable(
       onTap: onTap,
       child: Container(
@@ -813,15 +847,15 @@ class Banner2 extends StatelessWidget {
             color: color.withValues(alpha: 0.10), shape: squircle(16)),
         child: Row(
           children: [
-            Icon(icon, size: 20, color: color),
+            Icon(icon, size: 20, color: foreground),
             const SizedBox(width: 10),
             Expanded(
                 child: Text(text,
                     style: AppTextStyles.subheadline
-                        .copyWith(color: color, fontWeight: FontWeight.w600))),
+                        .copyWith(color: foreground, fontWeight: FontWeight.w600))),
             if (onTap != null)
               Icon(Icons.chevron_right_rounded,
-                  size: 20, color: color.withValues(alpha: 0.7)),
+                  size: 20, color: foreground.withValues(alpha: 0.7)),
           ],
         ),
       ),
@@ -855,6 +889,8 @@ class _SkeletonBoxState extends State<SkeletonBox>
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.appColors;
+    final dark = Theme.of(context).brightness == Brightness.dark;
     return AnimatedBuilder(
       animation: _c,
       builder: (_, __) => Container(
@@ -862,7 +898,8 @@ class _SkeletonBoxState extends State<SkeletonBox>
         height: widget.height,
         decoration: BoxDecoration(
           color: Color.lerp(
-              const Color(0xFFE6E6EB), const Color(0xFFF1F1F5), _c.value),
+              dark ? colors.fill : const Color(0xFFE6E6EB),
+              dark ? colors.card : const Color(0xFFF1F1F5), _c.value),
           borderRadius: BorderRadius.circular(widget.radius),
         ),
       ),
@@ -874,6 +911,16 @@ class _SkeletonBoxState extends State<SkeletonBox>
 Widget refreshSliver(Future<void> Function() onRefresh) =>
     CupertinoSliverRefreshControl(onRefresh: onRefresh);
 
+/// Leaves room to scroll the final item clear of the floating bar and system inset.
+class SliverBottomInset extends StatelessWidget {
+  const SliverBottomInset({super.key});
+
+  @override
+  Widget build(BuildContext context) => SliverToBoxAdapter(
+        child: SizedBox(height: MediaQuery.paddingOf(context).bottom),
+      );
+}
+
 // ── Tab bar ────────────────────────────────────────────────────────────────────
 class TabSpec {
   final String label;
@@ -883,12 +930,13 @@ class TabSpec {
   const TabSpec(this.label, this.icon, this.activeIcon, {this.badge = 0});
 }
 
-/// Rounded floating tab bar. One capsule slides under the selected tab; nothing else changes size while
-/// animating (no font-weight or layout changes), so switching tabs is smooth. Works for 4 to 6 tabs.
+/// The tab pill floats above scroll content and can include a separate add action.
 class AppTabBar extends StatelessWidget {
   final int selected;
   final List<TabSpec> tabs;
   final ValueChanged<int> onTap;
+  final VoidCallback? onAdd;
+  final String? addTooltip;
 
   static const double height = 64;
 
@@ -896,59 +944,101 @@ class AppTabBar extends StatelessWidget {
       {super.key,
       required this.selected,
       required this.tabs,
-      required this.onTap});
+      required this.onTap,
+      this.onAdd,
+      this.addTooltip});
 
   @override
   Widget build(BuildContext context) {
     final n = tabs.length;
-    final x = n <= 1 ? 0.0 : -1.0 + 2.0 * selected / (n - 1);
+    assert(n > 0 && selected >= 0 && selected < n);
+    final theme = Theme.of(context);
+    final colors = context.appColors;
+    final hasAdd = onAdd != null;
+    final addAt = (n + 1) ~/ 2;
+    final slots = n + (hasAdd ? 1 : 0);
+    final activeSlot = selected + (hasAdd && selected >= addAt ? 1 : 0);
+    final x = slots <= 1 ? 0.0 : -1.0 + 2.0 * activeSlot / (slots - 1);
 
     return SafeArea(
       top: false,
-      minimum: const EdgeInsets.only(bottom: 6),
+      minimum: const EdgeInsets.only(bottom: 12),
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(14, 6, 14, 4),
-        child: SoftShadow(
-          radius: 34,
-          shadows: const [
-            BoxShadow(
-                color: Color(0x1F000000), blurRadius: 22, offset: Offset(0, 8))
-          ],
-          child: Container(
-            height: height,
-            padding: const EdgeInsets.all(6),
-            decoration: ShapeDecoration(
-                color: const Color(0xFBFFFFFF), shape: squircle(34)),
-            child: Stack(
-              children: [
-                AnimatedAlign(
-                  duration: const Duration(milliseconds: 300),
-                  curve: Curves.easeOutCubic,
-                  alignment: Alignment(x, 0),
-                  child: FractionallySizedBox(
-                    widthFactor: 1 / n,
-                    heightFactor: 1,
-                    child: Container(
-                        decoration: ShapeDecoration(
-                            color: AppColors.primaryTint, shape: squircle(26))),
-                  ),
-                ),
-                Row(
-                  children: [
-                    for (var i = 0; i < n; i++)
-                      Expanded(
-                        child: _TabItem(
-                          spec: tabs[i],
-                          active: i == selected,
-                          onTap: () {
-                            if (i != selected) HapticFeedback.selectionClick();
-                            onTap(i);
-                          },
+        padding: const EdgeInsets.symmetric(horizontal: 16),
+        child: Align(
+          alignment: Alignment.bottomCenter,
+          heightFactor: 1,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 520),
+            child: SoftShadow(
+              radius: 32,
+              shadows: [
+                BoxShadow(color: Colors.black.withValues(alpha: .23),
+                    blurRadius: 24, offset: const Offset(0, 7)),
+              ],
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(32),
+                child: BackdropFilter(
+                  filter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
+                  child: Material(
+                    color: colors.card.withValues(alpha: .92),
+                    shape: StadiumBorder(side: BorderSide(color: colors.hairline)),
+                    child: SizedBox(
+                      height: height,
+                      child: Padding(
+                        padding: const EdgeInsets.all(5),
+                        child: Stack(
+                          children: [
+                            AnimatedAlign(
+                              duration: const Duration(milliseconds: 240),
+                              curve: Curves.easeOutCubic,
+                              alignment: Alignment(x, 0),
+                              child: FractionallySizedBox(
+                                widthFactor: 1 / slots,
+                                heightFactor: 1,
+                                child: DecoratedBox(
+                                  decoration: ShapeDecoration(
+                                    color: theme.colorScheme.primary.withValues(alpha: .13),
+                                    shape: const StadiumBorder(),
+                                  ),
+                                ),
+                              ),
+                            ),
+                            Row(
+                              children: [
+                                for (var i = 0; i <= n; i++) ...[
+                                  if (hasAdd && i == addAt)
+                                    Expanded(
+                                      child: Center(
+                                        child: IconButton.filled(
+                                          tooltip: addTooltip,
+                                          onPressed: onAdd,
+                                          padding: EdgeInsets.zero,
+                                          icon: const Icon(Icons.add_rounded, size: 28),
+                                        ),
+                                      ),
+                                    ),
+                                  if (i < n)
+                                    Expanded(
+                                      child: _TabItem(
+                                        spec: tabs[i],
+                                        active: i == selected,
+                                        onTap: () {
+                                          if (i != selected) HapticFeedback.selectionClick();
+                                          onTap(i);
+                                        },
+                                      ),
+                                    ),
+                                ],
+                              ],
+                            ),
+                          ],
                         ),
                       ),
-                  ],
+                    ),
+                  ),
                 ),
-              ],
+              ),
             ),
           ),
         ),
@@ -966,13 +1056,13 @@ class _TabItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = active ? AppColors.primary : AppColors.tertiaryLabel;
+    final color = active ? Theme.of(context).colorScheme.primary : context.appColors.secondaryLabel;
     return Semantics(
       button: true,
       selected: active,
       label: spec.label,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
+      child: InkWell(
+        customBorder: const StadiumBorder(),
         onTap: onTap,
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
@@ -1005,7 +1095,7 @@ class _TabItem extends StatelessWidget {
                             color: AppColors.danger,
                             borderRadius: BorderRadius.circular(8),
                             border:
-                                Border.all(color: Colors.white, width: 1.5)),
+                                Border.all(color: context.appColors.card, width: 1.5)),
                         child: Text(spec.badge > 99 ? '99+' : '${spec.badge}',
                             style: const TextStyle(
                                 fontFamily: 'Inter',
@@ -1102,6 +1192,10 @@ class BrandLogo extends StatelessWidget {
         height: width / aspect,
         fit: BoxFit.contain,
         filterQuality: FilterQuality.high,
+        color: Theme.of(context).brightness == Brightness.dark
+            ? Theme.of(context).colorScheme.primary
+            : null,
+        colorBlendMode: BlendMode.srcIn,
         semanticLabel: 'MyHarur');
     if (bytes == null) return fallback();
     final ratio = RuntimeAssets.instance.ratioFor(assetData) ?? aspect;
